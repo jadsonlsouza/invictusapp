@@ -69,3 +69,23 @@ git diff --check                                               exit 0
 ```
 
 The local unit suite is the executed authorization coverage for this environment. The database-level pgTAP suite remains ready for `supabase test db` when Supabase CLI and Docker are available.
+
+## Fix round 3
+
+### Files
+
+- `.github/workflows/ci.yml`: GitHub Actions on `ubuntu-latest` installs Node and Supabase CLI, runs `supabase start`, executes `supabase test db`, then runs unit tests, lint, and the Webpack build.
+- `supabase/config.toml`: local-stack configuration needed by the CI Supabase CLI invocation.
+- `supabase/tests/profiles_rls.sql`: replaces the generic filename with the profile-specific pgTAP suite. It inserts two real `auth.users` rows, thereby invoking `on_auth_user_created`, and asserts that user metadata cannot grant nutritionist while app metadata can.
+
+### Tests
+
+```text
+npm run test                 10 passed
+npm run lint                 exit 0
+npm run build -- --webpack   exit 0
+git diff --check             exit 0
+workflow YAML parse          passed
+```
+
+The real trigger test was not run locally because Supabase CLI and Docker are absent. It is executed by the new GitHub Actions job through `supabase start` followed by `supabase test db`; this report does not claim that CI has run yet.
