@@ -39,3 +39,12 @@ Status: implementation complete; local verification passed, with live Supabase v
 
 - `c2e5bd5` — `feat: add patient onboarding plans and secure ten-step intake` (23 files, 1,017 insertions, 3 deletions).
 - This report is committed separately as `docs: record Task 2 recovery and verification`.
+
+## Fix round 1 — hidden activity fields
+
+- Addressed the Important finding in step 7. The actual activity toggle in this implementation is `exercises` (the review called it `isCurrentlyActive`). Previously, invalid frequency/duration values remained in state and were parsed even after their controls were hidden.
+- Clearing the toggle now clears current activity, frequency and duration in the wizard. Shared preprocessing also discards those inactive details before step validation, draft parsing and final submission, so stale saved drafts and direct requests follow the same rule. Active activity fields still receive their original required/range checks.
+- Added three parameterized regression cases covering negative numbers, excessive/fractional numbers and invalid types. Each verifies active rejection, then successful parsing with discarded hidden values when the toggle is false. All three failed before the fix (**3 failed / 18 passed**) and passed after it (**21 passed** in the anamnese suite).
+- Extended the authenticated E2E workflow to enter invalid activity numbers, clear the toggle and continue into step 8. This case remains pending the live Supabase CI environment; no new authenticated browser execution is claimed.
+- Verification: `npm test` **49 passed across 5 suites**; `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack` and `git diff --check` passed. The existing middleware deprecation warning remains.
+- Commit: `fix: ignore inactive exercise details during intake validation` (includes this report update).

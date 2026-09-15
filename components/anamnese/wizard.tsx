@@ -33,7 +33,7 @@ export function AnamneseWizard({ initialData, initialStep }: { initialData: Anam
   const area = (key: keyof AnamneseDraft, label: string, required = true) => <label key={key}>{label}<textarea name={key} required={required} rows={4} maxLength={5000} value={String(data[key] ?? '')} onChange={event => set(key, event.target.value)} /></label>
   const toggle = (key: keyof AnamneseDraft, label: string) => <label className="clinical-toggle"><input type="checkbox" checked={!!data[key]} onChange={event => {
     const checked = event.target.checked
-    setData(previous => ({ ...previous, [key]: checked, ...(key === 'recentExam' && !checked ? { examPath: undefined, examMime: undefined } : {}) }))
+    setData(previous => ({ ...previous, [key]: checked, ...(key === 'recentExam' && !checked ? { examPath: undefined, examMime: undefined } : {}), ...(key === 'exercises' && !checked ? { activity: '', frequency: undefined, duration: undefined } : {}) }))
   }} />{label}</label>
   const tags = (key: 'diseases' | 'medications' | 'allergies' | 'supplements', label: string) => <Tags label={label} value={data[key] ?? []} onChange={value => set(key, value)} />
   const uploaded = async (kind: MediaKind, file: { path: string; mime: string }) => {

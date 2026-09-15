@@ -32,6 +32,23 @@ describe('intake validation', () => {
     expect(validateAnamneseStep({ hasDisease: true, diseases: ['Hipertensão'] }, 4).success).toBe(true)
     expect(validateAnamneseStep({}, 1).success).toBe(true)
   })
+  it.each([
+    { frequency: -1, duration: -10 },
+    { frequency: 8.5, duration: 601 },
+    { frequency: 'invalid', duration: 'invalid' },
+  ])('drops hidden activity details after the activity toggle is cleared: %j', details => {
+    const active = { ...complete, exercises: true, activity: 'Corrida', ...details }
+    expect(validateAnamneseStep(active, 7).success).toBe(false)
+    expect(anamneseSchema.safeParse(active).success).toBe(false)
+    const disabled = { ...active, exercises: false }
+    for (const checked of [validateAnamneseStep(disabled, 7), anamneseSchema.safeParse(disabled), draftSchema.safeParse(disabled)]) {
+      expect(checked.success).toBe(true)
+      if (checked.success) {
+        expect(checked.data.frequency).toBeUndefined()
+        expect(checked.data.duration).toBeUndefined()
+      }
+    }
+  })
   it('allows recent exams without an optional attachment but rejects non-PDF attachment', () => {
     expect(anamneseSchema.safeParse({ ...complete, recentExam: true }).success).toBe(true)
     expect(anamneseSchema.safeParse({ ...complete, recentExam: true, examMime: 'image/jpeg' }).success).toBe(false)

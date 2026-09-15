@@ -53,7 +53,14 @@ function validateConditions(data: Partial<z.infer<typeof shape>>, ctx: z.Refinem
   require(true, new Set(photos.map(photo => photo.view)).size === photos.length, 'photos')
 }
 
-export const anamneseSchema = shape.superRefine(validateConditions)
+function removeInactiveActivity(input: unknown) {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return input
+  const data = input as Record<string, unknown>
+  if (data.exercises !== false && data.exercises !== undefined) return input
+  return { ...data, activity: '', frequency: undefined, duration: undefined }
+}
+
+export const anamneseSchema = z.preprocess(removeInactiveActivity, shape.superRefine(validateConditions))
 
 const stepFields: (keyof z.infer<typeof shape>)[][] = [
   [], ['name', 'email', 'birthDate', 'profession'], ['currentWeight', 'usualWeight', 'height', 'goal'],
@@ -69,11 +76,11 @@ const stepFields: (keyof z.infer<typeof shape>)[][] = [
 export function validateAnamneseStep(input: unknown, step: number) {
   if (!Number.isInteger(step) || step < 1 || step > 10) throw new Error('Etapa inválida.')
   const mask = Object.fromEntries(stepFields[step - 1].map(field => [field, true])) as Partial<Record<keyof z.infer<typeof shape>, true>>
-  return shape.pick(mask).superRefine(validateConditions).safeParse(input)
+  return z.preprocess(removeInactiveActivity, shape.pick(mask).superRefine(validateConditions)).safeParse(input)
 }
 
 // Drafts can contain incomplete values; final submission always uses anamneseSchema.
-export const draftSchema = shape.partial().extend({
+export const draftSchema = z.preprocess(removeInactiveActivity, shape.partial().extend({
   name: z.string().max(200).optional(), email: z.string().max(320).optional(), birthDate: z.string().max(10).optional(),
   profession: z.string().max(200).optional(), goal: z.string().max(2000).optional(),
   alcohol: z.string().max(1000).optional(), smoking: z.string().max(1000).optional(),
@@ -81,6 +88,6 @@ export const draftSchema = shape.partial().extend({
   currentWeight: z.number().optional(), usualWeight: z.number().optional(), height: z.number().optional(), sleepHours: z.number().optional(),
   frequency: z.number().optional(), duration: z.number().optional(), hunger: z.number().optional(),
   bedtime: z.string().max(5).optional(), wakeTime: z.string().max(5).optional(),
-})
+}))
 export type AnamneseData = z.infer<typeof anamneseSchema>
 export type AnamneseDraft = z.infer<typeof draftSchema>
