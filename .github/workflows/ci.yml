@@ -19,7 +19,10 @@ jobs:
           version: latest
       - run: npm ci
       - run: supabase start
-      - run: supabase test db
+      - name: Test database policies and Auth trigger
+        run: |
+          test -s supabase/tests/database/profiles_rls.sql
+          supabase test db
       - run: npm run test
       - run: npm run lint
       - run: npm run build -- --webpack

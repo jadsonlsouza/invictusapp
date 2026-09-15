@@ -89,3 +89,28 @@ workflow YAML parse          passed
 ```
 
 The real trigger test was not run locally because Supabase CLI and Docker are absent. It is executed by the new GitHub Actions job through `supabase start` followed by `supabase test db`; this report does not claim that CI has run yet.
+
+## Fix round 4
+
+### Files and result
+
+- Moved `supabase/tests/profiles_rls.sql` to `supabase/tests/database/profiles_rls.sql`, the database test discovery directory required by the review. The SQL content is byte-for-byte identical to the previous committed suite, preserving all 11 pgTAP assertions, both real `auth.users` fixtures, and their resulting trigger role checks.
+- `.github/workflows/ci.yml`: retains `supabase test db` after `supabase start`; adds `test -s supabase/tests/database/profiles_rls.sql` so CI fails if the required suite is absent or empty.
+- The old path is removed. Recursive inspection found exactly one SQL suite under `supabase/tests`, at the canonical database path; no inactive duplicate remains.
+
+### Verification
+
+```text
+npm run test                 10 passed
+workflow YAML parse          passed
+CI required-suite guard      passed locally
+recursive suite inventory    exactly database/profiles_rls.sql
+SQL comparison with HEAD     byte-for-byte identical
+git diff --check             exit 0
+```
+
+The [Supabase CLI reference](https://supabase.com/docs/reference/cli/supabase-test-db) confirms the supported `supabase test db` command and its local-stack prerequisite. The corrected discovery path follows the explicit re-review finding.
+
+### Local limitation
+
+`supabase --version` and `docker --version` both returned `command not found`. Therefore the database/pgTAP execution and CI outcome were not observed locally. The checks above establish correct file placement, preserved integration-test content, and workflow wiring, but do not claim the 11 database assertions passed.
