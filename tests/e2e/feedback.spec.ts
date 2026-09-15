@@ -109,6 +109,10 @@ test.describe('weekly feedback with real Supabase', () => {
     await page.goto('/nutricionista/feedbacks')
     const row = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: patientName, exact: true }) })
     await expect(row.getByText('recebido', { exact: true })).toBeVisible()
+    const staleReviewPage = await page.context().newPage()
+    await staleReviewPage.goto('/nutricionista/feedbacks')
+    const staleRow = staleReviewPage.getByRole('listitem').filter({ has: staleReviewPage.getByRole('heading', { name: patientName, exact: true }) })
+    await expect(staleRow.getByText('recebido', { exact: true })).toBeVisible()
     const whatsapp = row.getByRole('link', { name: 'Abrir WhatsApp' })
     const href = new URL((await whatsapp.getAttribute('href'))!)
     expect(href.origin).toBe('https://wa.me')
@@ -139,6 +143,13 @@ test.describe('weekly feedback with real Supabase', () => {
     await page.goto('/nutricionista/feedbacks')
     await expect(row.getByText('recebido', { exact: true })).toBeVisible()
     await expect(row.getByRole('checkbox')).not.toBeChecked()
+    // This tab still displays the first submission. Even after the owner logs
+    // back in, its old task identity must not complete the replacement.
+    await staleRow.getByRole('checkbox', { name: `Concluir revisão de ${patientName}` }).click()
+    await expect(staleRow.getByRole('alert')).toContainText('substituída')
+    const stillUnreviewed = await admin.from('weekly_review_tasks').select('status, completed_at').eq('patient_id', patientId).single()
+    expect(stillUnreviewed.data).toEqual({ status: 'recebido', completed_at: null })
+    await staleReviewPage.close()
   })
 
   test('expired plan blocks the form while history remains available', async ({ page }) => {

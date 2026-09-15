@@ -6,9 +6,10 @@ import { whatsappUrl } from '@/lib/domain/feedback-cycle'
 import type { FeedbackData } from '@/lib/feedback/schema'
 import { FeedbackAnswers } from './answers'
 
-export function ReviewRow({ patient, taskId, status, feedback, submittedAt, media }: {
+export function ReviewRow({ patient, taskId, status, stale, feedback, submittedAt, media }: {
   patient: { id: string; full_name: string; whatsapp: string }; taskId?: string;
   status: 'pendente' | 'recebido' | 'concluído'; feedback?: FeedbackData; submittedAt?: string;
+  stale: boolean;
   media: { kind: string; url: string }[];
 }) {
   const [error, setError] = useState('')
@@ -23,11 +24,12 @@ export function ReviewRow({ patient, taskId, status, feedback, submittedAt, medi
       startTransition(async () => {
         setError('')
         try { await completeWeeklyReview(taskId) }
-        catch (cause) { setError(cause instanceof Error ? cause.message : 'Não foi possível concluir a revisão.') }
+        catch { setError('Esta revisão pode ter sido substituída. Atualize a página para ler o feedback atual antes de concluir.') }
       })
     }} />{pending ? 'Salvando…' : 'Revisão concluída'}</label>
     <a href={whatsappUrl(patient.whatsapp, `Olá, ${patient.full_name}! Vamos conversar sobre seu acompanhamento Invictus?`)} target="_blank" rel="noreferrer">Abrir WhatsApp</a></div>
     {status === 'pendente' && <p className="clinical-hint">Aguardando o feedback do paciente.</p>}
+    {stale && <p role="alert">O feedback foi atualizado durante o carregamento. Atualize a página para revisar as respostas atuais.</p>}
     {error && <p role="alert">{error}</p>}
   </li>
 }

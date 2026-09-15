@@ -14,3 +14,15 @@ export function whatsappUrl(phone: string, message: string): string {
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
+
+export function reviewStateFor(task: { id: string; status: string } | undefined, feedbackRevision: string | undefined) {
+  if (!feedbackRevision && (!task || task.status === 'pendente')) {
+    return { status: 'pendente' as const, taskId: undefined, stale: false }
+  }
+  // Separate reads may straddle a replacement. Never pair one submission's
+  // answers with another submission's completion state or task identity.
+  if ((task || feedbackRevision) && (!feedbackRevision || task?.id !== feedbackRevision)) {
+    return { status: 'recebido' as const, taskId: undefined, stale: true }
+  }
+  return { status: (task?.status ?? 'pendente') as 'pendente' | 'recebido' | 'concluído', taskId: task?.id, stale: false }
+}

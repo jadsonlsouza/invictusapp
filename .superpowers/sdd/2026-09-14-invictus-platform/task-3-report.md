@@ -31,3 +31,17 @@ Status: implementation complete; local checks passed. Live Supabase verification
 - The inherited middleware deprecation and terminal color warnings remain; neither caused validation failure.
 - Replaced/unsubmitted upload objects are retained in private Storage; this task replaces their feedback metadata, and does not add a storage retention cleanup job.
 - No formal review or deployment was performed by this recovery task.
+
+## Fix round 1 — stale review after replacement
+
+- Addressed the Important finding: the previous submission RPC reset review status but retained its task ID, so a nutritionist with an older page could complete the replacement using that stale ID.
+- Added `feedbacks.review_revision`. Each accepted submission creates a fresh UUID and uses it as the review task's ID. A confirmed replacement atomically rotates both identities and resets status to `recebido` and `completed_at` to null. A deferred composite foreign key binds every populated review task to its exact feedback revision.
+- Preserved `completeWeeklyReview(taskId)`: an old task ID no longer matches the row, so the existing atomic update rejects it. If completion happens before replacement, replacement resets it; if replacement wins the row lock, PostgreSQL rechecks the old ID and completion cannot modify the new task.
+- The queue now compares the revision attached to loaded answers against the loaded task ID. Mixed reads cannot display stale completion or expose an actionable checkbox. The user receives an instruction to reload; a failed stale-page click also uses a safe client message in production.
+- Domain red/green: extracted the prior queue behavior and observed two expectation failures (old completed status paired with new answers; new task paired with old answers), then passed with revision matching. Also covered matching completion, absent pending rows, and explicit pending tasks. **82 unit tests passed across 9 suites** after the fix.
+- Added five SQL assertions: rotating task identity, matching feedback revision, rejecting the old opened task, preserving unreviewed replacement state after that rejection, and completing the current task. The suite now has **31 pgTAP assertions**, and forces deferred constraint checks before finishing.
+- Added an authenticated E2E stale-tab scenario: retain the first feedback's review tab, replace the feedback, click the old checkbox after restoring the nutritionist session, and verify the replacement remains `recebido` with no completion timestamp.
+- Validation: `npm test`, `npm run lint`, `npx tsc --noEmit`, `npm run build -- --webpack` and `git diff --check` passed. `CI=true npm run test:e2e`: **5 passed, 4 skipped** against the production build.
+- Limitation: SQL and authenticated E2E remain unexecuted locally because Supabase/Docker/PostgreSQL tooling and credentials are absent. Domain red/green was executed; SQL red/green is prepared for CI, not claimed as executed.
+- The existing Task 3 migration was corrected before deployment; any environment that already applied the previous schema would need a follow-up migration. This workspace has not deployed Task 3.
+- The Minor signed-URL expiry finding was intentionally unchanged, as instructed. No subagents, formal review, or deployment were performed.

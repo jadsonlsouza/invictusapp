@@ -1,5 +1,5 @@
 begin;
-select plan(26);
+select plan(31);
 
 insert into auth.users(id, email, raw_app_meta_data, raw_user_meta_data) values
 ('b0000000-0000-4000-8000-000000000001', 'feedback-owner-one@example.test', '{"role":"nutritionist"}', '{}'),
@@ -29,9 +29,15 @@ select is((select data->>'fastingWeight' from public.feedbacks where patient_id 
 select throws_ok($$select public.complete_weekly_review((select t.id from public.weekly_review_tasks t join public.patients p on p.id = t.patient_id where p.email = 'feedback-patient-one@example.test'), 'b0000000-0000-4000-8000-000000000002')$$, 'P0001', 'REVIEW_NOT_AVAILABLE', 'another nutritionist cannot mark a review complete');
 select lives_ok($$select public.complete_weekly_review((select t.id from public.weekly_review_tasks t join public.patients p on p.id = t.patient_id where p.email = 'feedback-patient-one@example.test'), 'b0000000-0000-4000-8000-000000000001')$$, 'assigned nutritionist can complete the review');
 select is((select status from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test')), 'concluído', 'checklist persists completion state');
+create temporary table opened_review as select id from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test');
 select lives_ok($$select public.submit_weekly_feedback((select id from public.patients where email = 'feedback-patient-one@example.test'), '{"fastingWeight":74}', '[]', to_char(now() at time zone 'America/Fortaleza', 'IYYY-"W"IW'), true)$$, 'confirmed replacement is accepted');
 select is((select count(*)::int from public.feedbacks), 2, 'replacement does not add duplicate cycle records');
 select is((select status from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test')), 'recebido', 'replacement reopens completed review');
+select isnt((select id from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test')), (select id from opened_review), 'replacement changes the review identity');
+select ok((select bool_and(t.id = f.review_revision) from public.weekly_review_tasks t join public.feedbacks f on f.id = t.feedback_id), 'each review belongs to the currently submitted revision');
+select throws_ok($$select public.complete_weekly_review((select id from opened_review), 'b0000000-0000-4000-8000-000000000001')$$, 'P0001', 'REVIEW_NOT_AVAILABLE', 'an open old review cannot complete replaced answers');
+select ok((select status = 'recebido' and completed_at is null from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test')), 'stale completion leaves replacement unreviewed');
+select lives_ok($$select public.complete_weekly_review((select id from public.weekly_review_tasks where patient_id = (select id from public.patients where email = 'feedback-patient-one@example.test')), 'b0000000-0000-4000-8000-000000000001')$$, 'opening the current revision allows completion');
 select is((select count(*)::int from public.engagement_events where event_type = 'feedback_submitted'), 2, 'replacement does not duplicate engagement credit');
 
 insert into public.feedback_media(feedback_id, patient_id, cycle_key, kind, path, mime, size_bytes)
@@ -50,5 +56,6 @@ select set_config('request.jwt.claims', '{"sub":"b0000000-0000-4000-8000-0000000
 select is((select count(*)::int from public.feedbacks), 1, 'nutritionist reads only assigned feedback');
 select is((select count(*)::int from public.weekly_review_tasks), 1, 'nutritionist reads only assigned queue');
 reset role;
+set constraints all immediate;
 select * from finish();
 rollback;

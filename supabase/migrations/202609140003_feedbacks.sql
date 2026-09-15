@@ -4,7 +4,9 @@ create table public.feedbacks (
   cycle_key text not null check (cycle_key ~ '^\d{4}-W(0[1-9]|[1-4][0-9]|5[0-3])$'),
   data jsonb not null check (jsonb_typeof(data) = 'object'),
   submitted_at timestamptz not null default now(),
+  review_revision uuid not null default gen_random_uuid(),
   unique(patient_id, cycle_key),
+  unique(id, review_revision),
   unique(id, patient_id, cycle_key)
 );
 create index feedbacks_patient_submitted_idx on public.feedbacks(patient_id, submitted_at desc);
@@ -37,7 +39,10 @@ create table public.weekly_review_tasks (
   foreign key(feedback_id, patient_id, cycle_key) references public.feedbacks(id, patient_id, cycle_key),
   check ((status = 'pendente' and feedback_id is null and completed_at is null)
     or (status = 'recebido' and feedback_id is not null and completed_at is null)
-    or (status = 'concluído' and feedback_id is not null and completed_at is not null))
+    or (status = 'concluído' and feedback_id is not null and completed_at is not null)),
+  -- The task ID is a capability for exactly one submitted revision. Both IDs
+  -- rotate atomically; defer the check until the submission transaction ends.
+  foreign key(feedback_id, id) references public.feedbacks(id, review_revision) deferrable initially deferred
 );
 create index weekly_review_cycle_idx on public.weekly_review_tasks(cycle_key, status);
 create index weekly_review_feedback_idx on public.weekly_review_tasks(feedback_id, patient_id, cycle_key);
@@ -61,6 +66,7 @@ create function public.submit_weekly_feedback(p_patient_id uuid, p_data jsonb, p
 returns void language plpgsql security invoker set search_path = '' as $$
 declare
   v_feedback uuid;
+  v_revision uuid := gen_random_uuid();
   v_now timestamptz := clock_timestamp();
   v_date date := (v_now at time zone 'America/Fortaleza')::date;
   v_cycle text := to_char(v_now at time zone 'America/Fortaleza', 'IYYY-"W"IW');
@@ -77,19 +83,19 @@ begin
   select id into v_feedback from public.feedbacks where patient_id = p_patient_id and cycle_key = v_cycle;
   if v_feedback is not null and p_replace is distinct from true then raise exception 'FEEDBACK_EXISTS'; end if;
   if v_feedback is null then
-    insert into public.feedbacks(patient_id, cycle_key, data, submitted_at)
-      values(p_patient_id, v_cycle, p_data, v_now) returning id into v_feedback;
+    insert into public.feedbacks(patient_id, cycle_key, data, submitted_at, review_revision)
+      values(p_patient_id, v_cycle, p_data, v_now, v_revision) returning id into v_feedback;
   else
-    update public.feedbacks set data = p_data, submitted_at = v_now where id = v_feedback;
+    update public.feedbacks set data = p_data, submitted_at = v_now, review_revision = v_revision where id = v_feedback;
     delete from public.feedback_media where feedback_id = v_feedback;
   end if;
 
   insert into public.feedback_media(feedback_id, patient_id, cycle_key, kind, path, mime, size_bytes)
     select v_feedback, p_patient_id, v_cycle, file.kind, file.path, file.mime, file.size_bytes
       from jsonb_to_recordset(p_media) as file(kind text, path text, mime text, size_bytes integer);
-  insert into public.weekly_review_tasks(patient_id, cycle_key, feedback_id, status)
-    values(p_patient_id, v_cycle, v_feedback, 'recebido')
-    on conflict(patient_id, cycle_key) do update set feedback_id = excluded.feedback_id, status = 'recebido', completed_at = null;
+  insert into public.weekly_review_tasks(id, patient_id, cycle_key, feedback_id, status)
+    values(v_revision, p_patient_id, v_cycle, v_feedback, 'recebido')
+    on conflict(patient_id, cycle_key) do update set id = excluded.id, feedback_id = excluded.feedback_id, status = 'recebido', completed_at = null;
   insert into public.engagement_events(patient_id, event_type, reference_id)
     values(p_patient_id, 'feedback_submitted', v_feedback) on conflict do nothing;
   if extract(isodow from v_date) <= 2 then
@@ -104,6 +110,8 @@ grant execute on function public.submit_weekly_feedback(uuid, jsonb, jsonb, text
 create function public.complete_weekly_review(p_task_id uuid, p_nutritionist_id uuid)
 returns void language plpgsql security invoker set search_path = '' as $$
 begin
+  -- A replacement rotates t.id. PostgreSQL rechecks this identity after any
+  -- concurrent row lock, so a stale page can never complete the new revision.
   update public.weekly_review_tasks t set status = 'concluído', completed_at = coalesce(t.completed_at, now())
     where t.id = p_task_id and t.status in ('recebido', 'concluído') and exists(
       select 1 from public.patients p join public.profiles pr on pr.id = p.nutritionist_id

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { requireProfile } from '@/lib/supabase/server'
 import { destinationFor } from '@/lib/auth/destination'
 import { requireClinicalUser } from '@/lib/auth/clinical'
-import { cycleKeyFor } from '@/lib/domain/feedback-cycle'
+import { cycleKeyFor, reviewStateFor } from '@/lib/domain/feedback-cycle'
 import { feedbackSchema } from '@/lib/feedback/schema'
 import { ReviewRow } from '@/components/feedback/review-row'
 
@@ -17,18 +17,19 @@ export default async function WeeklyFeedbacksPage() {
   const [patientsResult, tasksResult, feedbacksResult] = await Promise.all([
     supabase.from('patients').select('id, full_name, whatsapp').eq('nutritionist_id', user.id).order('full_name'),
     supabase.from('weekly_review_tasks').select('id, patient_id, status').eq('cycle_key', cycle),
-    supabase.from('feedbacks').select('patient_id, data, submitted_at').eq('cycle_key', cycle),
+    supabase.from('feedbacks').select('patient_id, data, submitted_at, review_revision').eq('cycle_key', cycle),
   ])
   if (patientsResult.error || tasksResult.error || feedbacksResult.error) throw new Error('Não foi possível carregar a fila. Atualize a página para tentar novamente.')
   const rows = await Promise.all((patientsResult.data ?? []).map(async patient => {
     const task = tasksResult.data?.find(item => item.patient_id === patient.id)
     const feedback = feedbacksResult.data?.find(item => item.patient_id === patient.id)
+    const review = reviewStateFor(task, feedback?.review_revision)
     const parsed = feedbackSchema.safeParse(feedback?.data)
     const media = parsed.success ? await Promise.all(parsed.data.media.map(async file => {
       const { data } = await supabase.storage.from('clinical-media').createSignedUrl(file.path, 300)
       return data ? { kind: file.kind, url: data.signedUrl } : null
     })) : []
-    return { patient, taskId: task?.id, status: (task?.status ?? 'pendente') as 'pendente' | 'recebido' | 'concluído', feedback: parsed.success ? parsed.data : undefined, submittedAt: feedback?.submitted_at, media: media.filter(file => file !== null) }
+    return { patient, ...review, feedback: parsed.success ? parsed.data : undefined, submittedAt: feedback?.submitted_at, media: media.filter(file => file !== null) }
   }))
   return <main className="clinical-shell"><section className="clinical-card review-card">
     <Link href="/nutricionista">← Painel do nutricionista</Link><p className="clinical-kicker">REVISÃO SEMANAL · {cycle}</p><h1>Feedbacks da semana</h1>
