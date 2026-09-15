@@ -47,10 +47,15 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
     feedback.media = await sign(feedbackMedia.filter(file => file.feedback_id === feedback.id))
     sets.push({ id: feedback.id, label: `Feedback de ${displayDate(fortalezaDate(new Date(feedback.submitted_at)))}`, photos: feedback.media.filter(file => file.kind !== 'diary') })
   }
-  return <main className="clinical-shell"><article className="clinical-card record-card"><Link href="/nutricionista/pacientes">← Pacientes</Link><p className="clinical-kicker">PRONTUÁRIO</p><h1>{patient.full_name}</h1><p>{patient.email} · {patient.whatsapp}</p>
-    <section><h2>Plano e objetivo</h2><p>{statusLabels[recordPlanStatus(plan, today)]}{plan && ` · até ${displayDate(plan.end_date)} · ${Math.max(0, planStatus(plan.end_date, today).daysRemaining)} dias restantes`}</p><Link href={`/nutricionista/pacientes/${id}/plano`}>Gerenciar plano e histórico</Link><p>{typeof intake.goal === 'string' ? intake.goal : 'Anamnese ainda não concluída.'}</p>
+  return <main className="clinical-shell record-shell"><article className="clinical-card record-card"><Link className="back-link" href="/nutricionista/pacientes">← Pacientes</Link>
+    <header className="patient-header" aria-label="Contexto do paciente"><div className="patient-identity"><span className="patient-avatar" aria-hidden="true">{patient.full_name.trim().split(/\s+/).slice(0, 2).map((part: string) => part[0]).join('')}</span><div><p className="clinical-kicker">PRONTUÁRIO · INVICTUS</p><h1>{patient.full_name}</h1><p className="patient-contact">{patient.email} · {patient.whatsapp}</p></div></div>
+      <div className="patient-plan"><span className="plan-badge">{statusLabels[recordPlanStatus(plan, today)]}</span>{plan && <p>Até {displayDate(plan.end_date)} · {Math.max(0, planStatus(plan.end_date, today).daysRemaining)} dias restantes</p>}<Link href={`/nutricionista/pacientes/${id}/plano`}>Gerenciar plano e histórico →</Link></div>
+      <p className="patient-goal"><span>Objetivo</span>{typeof intake.goal === 'string' ? intake.goal : 'Anamnese ainda não concluída.'}</p>
+    </header>
+    <nav className="record-nav" aria-label="Seções do prontuário"><a href="#evolucao">Evolução</a><a href="#registros">Feedbacks</a><a href="#fotos">Fotos</a></nav>
+    <section className="clinical-flags">
       <h3>Sinalizações clínicas</h3>{flags.length ? <ul>{flags.map(flag => <li key={flag.label}><strong>{flag.label}:</strong> {flag.detail}</li>)}</ul> : <p>{intakeResult.data?.completed_at ? 'Sem sinalizações informadas.' : 'Aguardando anamnese.'}</p>}
-    </section><MetricInsights feedbacks={feedbacks} today={today} initialWeight={intake.currentWeight} />
-    <FeedbackCalendar feedbacks={feedbacks} today={today} /><PhotoComparison sets={sets} />
+    </section><div id="evolucao"><MetricInsights feedbacks={feedbacks} today={today} initialWeight={intake.currentWeight} /></div>
+    <div className="record-bottom-grid"><div id="registros" className="record-panel"><FeedbackCalendar feedbacks={feedbacks} today={today} /></div><div id="fotos" className="record-panel"><PhotoComparison sets={sets} /></div></div>
   </article></main>
 }

@@ -8,7 +8,7 @@ export function MetricChart({ series }: { series: MetricSeries }) {
     <p className="metric-value">{values.at(-1)?.toLocaleString('pt-BR')} <small>{series.unit}</small></p>
     <svg viewBox="0 0 300 105" role="img" aria-label={`Evolução de ${series.label}; valores nas observações abaixo`}>
       <polyline fill="none" stroke="#B9DCFF" strokeWidth="2" points={values.map((_, i) => `${position(i).x},${position(i).y}`).join(' ')} />
-      {series.points.map((point, i) => <circle key={`${point.date}-${i}`} cx={position(i).x} cy={position(i).y} r="4" fill="#2F8CFF"><title>{displayDate(point.date)}: {point.value} {series.unit}</title></circle>)}
+      {series.points.map((point, i) => <circle key={`${point.date}-${i}`} cx={position(i).x} cy={position(i).y} r="4" fill="#2F8CFF"><title>{`${displayDate(point.date)}: ${point.value.toLocaleString('pt-BR')} ${series.unit}`}</title></circle>)}
     </svg><details><summary>Ver observações ({values.length})</summary><ul>{series.points.map((point, i) => <li key={i}>{displayDate(point.date)}: {point.value.toLocaleString('pt-BR')} {series.unit}</li>)}</ul></details>
   </section>
 }
