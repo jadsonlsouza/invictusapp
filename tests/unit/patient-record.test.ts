@@ -11,3 +11,7 @@ it('keeps the current period visible after a future renewal is scheduled', () =>
 it('does not show stale conditional answers as clinical flags', () => {
   expect(clinicalFlags({ hasAllergy: false, allergies: ['Leite'], hasDisease: true, diseases: ['Hipertensão'] })).toEqual([{ label: 'Doenças', detail: 'Hipertensão' }])
 })
+it('shows surgery-only intake as a clinical flag and omits disabled surgery details', () => {
+  expect(clinicalFlags({ hasSurgery: true, surgeries: 'Cirurgia bariátrica' })).toEqual([{ label: 'Cirurgias', detail: 'Cirurgia bariátrica' }])
+  expect(clinicalFlags({ hasSurgery: false, surgeries: 'Informação antiga' })).toEqual([])
+})

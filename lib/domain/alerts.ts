@@ -3,6 +3,11 @@ import { calendarDate, fortalezaDate, planStatus } from '@/lib/domain/plans'
 export type AlertPlan = { id: string; patient_id: string; end_date: string; patients: { profile_id: string; nutritionist_id: string; full_name: string } }
 export type PlanAlert = { recipient_id: string; patient_id: string; plan_id: string; kind: string; window_date: string; message: string }
 export function shouldAlert(asOf: string, endDate: string) { return planStatus(endDate, asOf).daysRemaining === 7 }
+export function planAlertMessage(name: string, endDate: string, today = fortalezaDate()) {
+  const days = planStatus(endDate, today).daysRemaining
+  const countdown = days === 0 ? 'Vence hoje.' : days === 1 ? 'Falta 1 dia para o vencimento.' : days < 0 ? 'Plano vencido.' : `Faltam ${days} dias para o vencimento.`
+  return `O plano de ${name} vence em ${endDate.split('-').reverse().join('/')}. ${countdown}`
+}
 const alertKey = (row: PlanAlert) => `${row.recipient_id}:${row.plan_id}:${row.kind}:${row.window_date}`
 
 export function planAlertRows(plans: AlertPlan[], asOf: string, existing: PlanAlert[] = []): PlanAlert[] {

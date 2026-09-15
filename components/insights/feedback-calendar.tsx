@@ -1,12 +1,20 @@
 'use client'
 import { useState } from 'react'
+import Image from 'next/image'
 import { fortalezaDate } from '@/lib/domain/plans'
 import { displayDate, type MetricFeedback } from '@/lib/insights/metrics'
 import { FeedbackAnswers } from '@/components/feedback/answers'
 import { feedbackSchema } from '@/lib/feedback/schema'
 
-export type CalendarFeedback = MetricFeedback & { id: string }
+export type CalendarFeedback = MetricFeedback & { id: string; media?: { kind: string; url: string }[] }
 const answerLabels: Record<string, string> = { fastingWeight: 'Peso em jejum (kg)', adherence: 'Adesão (%)', adherenceReason: 'Motivo da adesão', sleepHours: 'Horas de sono', sleepQuality: 'Qualidade do sono', appetite: 'Apetite', mostHungryMeal: 'Refeição com mais fome', leastHungryMeal: 'Refeição com menos fome', waterLiters: 'Água (L/dia)', bowelFrequency: 'Frequência intestinal', trainingPerformance: 'Desempenho no treino', cardioDays: 'Dias de cardio', cardioMinutes: 'Minutos de cardio', newMedication: 'Medicação nova', medicationDetails: 'Detalhes da medicação', needsAdjustment: 'Precisa de ajuste', adjustmentDetails: 'Detalhes do ajuste', notes: 'Relato' }
+export function FeedbackDetails({ feedback }: { feedback: CalendarFeedback }) {
+  const parsed = feedbackSchema.safeParse(feedback.data)
+  const mediaLabels: Record<string, string> = { front: 'Foto de frente', side: 'Foto de lado', back: 'Foto de costas', diary: 'Imagem do diário alimentar' }
+  return <article>{parsed.success ? <FeedbackAnswers data={parsed.data} /> : <dl className="feedback-answers">{Object.entries(feedback.data).filter(([key, value]) => answerLabels[key] && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')).map(([key, value]) => <div key={key}><dt>{answerLabels[key]}</dt><dd>{typeof value === 'boolean' ? value ? 'Sim' : 'Não' : String(value)}</dd></div>)}</dl>}
+    <h4>Mídias do feedback</h4>{feedback.media?.length ? <><div className="comparison-grid">{feedback.media.map(file => <figure key={file.url}><Image unoptimized width={480} height={640} src={file.url} alt={mediaLabels[file.kind] ?? 'Imagem do feedback'} className="comparison-photo" /><figcaption>{mediaLabels[file.kind] ?? 'Imagem do feedback'}</figcaption></figure>)}</div><p className="clinical-hint">Se as imagens expirarem, atualize a página para carregá-las novamente.</p></> : <p>Nenhuma mídia disponível neste feedback.</p>}
+  </article>
+}
 export function FeedbackCalendar({ feedbacks, today }: { feedbacks: CalendarFeedback[]; today: string }) {
   const [month, setMonth] = useState(today.slice(0, 7))
   const [selected, setSelected] = useState<string | null>(null)
@@ -20,6 +28,6 @@ export function FeedbackCalendar({ feedbacks, today }: { feedbacks: CalendarFeed
       {Array.from({ length: first.getUTCDay() }, (_, i) => <span key={`empty-${i}`} />)}
       {Array.from({ length: total }, (_, i) => { const date = `${month}-${String(i + 1).padStart(2, '0')}`; const hasFeedback = feedbacks.some(item => fortalezaDate(new Date(item.submitted_at)) === date); return <button key={date} type="button" disabled={!hasFeedback} className={hasFeedback ? 'feedback-day' : 'empty-day'} aria-label={`${displayDate(date)}${hasFeedback ? ' — feedback recebido' : ' — sem feedback'}`} aria-pressed={selected === date} onClick={() => setSelected(date)}>{i + 1}</button> })}
     </div>
-    {selected && <div className="feedback-detail" aria-live="polite"><h3>Feedback de {displayDate(selected)}</h3>{selectedFeedbacks.map(item => { const parsed = feedbackSchema.safeParse(item.data); return parsed.success ? <FeedbackAnswers key={item.id} data={parsed.data} /> : <dl key={item.id} className="feedback-answers">{Object.entries(item.data).filter(([key, value]) => answerLabels[key] && (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')).map(([key, value]) => <div key={key}><dt>{answerLabels[key]}</dt><dd>{typeof value === 'boolean' ? value ? 'Sim' : 'Não' : String(value)}</dd></div>)}</dl> })}</div>}
+    {selected && <div className="feedback-detail" aria-live="polite"><h3>Feedback de {displayDate(selected)}</h3>{selectedFeedbacks.map(item => <FeedbackDetails key={item.id} feedback={item} />)}</div>}
   </section>
 }

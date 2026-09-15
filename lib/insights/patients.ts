@@ -10,7 +10,7 @@ export function recordPlanStatus(plan: RecordPlan | undefined, today: string): k
   return !plan ? 'none' : plan.start_date > today ? 'scheduled' : planStatus(plan.end_date, today).status
 }
 export function clinicalFlags(data: Record<string, unknown>) {
-  return [['hasDisease', 'Doenças', 'diseases'], ['takesMedication', 'Medicação', 'medications'], ['hasAllergy', 'Alergias', 'allergies'], ['hasRestriction', 'Restrições', 'restrictions']].flatMap(([flag, label, field]) => {
+  return [['hasDisease', 'Doenças', 'diseases'], ['hasSurgery', 'Cirurgias', 'surgeries'], ['takesMedication', 'Medicação', 'medications'], ['hasAllergy', 'Alergias', 'allergies'], ['hasRestriction', 'Restrições', 'restrictions']].flatMap(([flag, label, field]) => {
     if (data[flag] !== true) return []
     const value = data[field]
     return [{ label, detail: Array.isArray(value) ? value.join(', ') : typeof value === 'string' ? value : 'Informado na anamnese' }]

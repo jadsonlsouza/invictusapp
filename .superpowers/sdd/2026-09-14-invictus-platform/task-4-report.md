@@ -42,3 +42,26 @@ Status: implementation recovered and locally verified; authenticated Supabase an
 - Signed photos expire after five minutes and require page reload. Media metadata queries retain the existing API row-limit behavior; very large photo histories may require additional pagination in a future scale pass.
 
 No subagents, deployment, external messages or changes to historical SQL migrations were made by this recovery task.
+
+## Fix round 1 — four P2 findings
+
+- **Current alert countdown:** dashboard rendering now uses the immutable alert end date and the current Fortaleza date, fetching the patient's name through the session client. The persisted creation message no longer supplies the displayed countdown. Day-before and expiry-day messages use singular wording and “Vence hoje.” Creation deduplication and cron authentication are unchanged.
+- **Surgery flags:** completed intake surgery declarations now appear in the clinical flags and patient filter. A surgery-only intake cannot show “Sem sinalizações informadas”; disabled conditional surgery text remains suppressed.
+- **Calendar media:** the calendar's selected feedback now contains its signed body photos and food diary and displays those alongside the selected answers. Body comparison continues to use front/side/back. Feedback-media reads now paginate in batches of 500, addressing the former metadata truncation limitation; each signed media set is reused between calendar and comparison. RLS/session authorization and five-minute signed URL expiry remain unchanged.
+- **Period insights:** added a shared 30-day/90-day/all-history selection for numeric charts, current values, means, first-to-last changes, qualitative timelines, weekly weight changes, event indicators and submission cadence. Missing/non-finite numbers are omitted, real zeroes retained and means disclose the actual observation count. A single value has no fabricated trend. Baseline weight change and percentage remain explicitly relative to the intake; weekly weight change/percentage only compare adjacent weeks with recorded weights, using the last valid observation per week.
+- **Qualitative and behavioral observations:** added dated intestinal-function, most/least-hungry-meal and adherence-reason histories. Adjustment requests and new medication show only explicitly declared flags/details, with the count of known boolean responses; an absent flag is not treated as “no.” Text answers have timelines rather than numeric averages.
+- **Cadence:** show submitted weeks/selected weeks, percentage, longest consecutive sequence, missing calendar weeks and counts before/through Tuesday versus after Tuesday. The UI states that weeks are Monday–Sunday, partial boundary weeks are included, all-history begins at the first recorded submission, and punctuality uses the currently stored submission timestamp (which can change on replacement). A current Monday/Tuesday week without a submission is marked as still within its Tuesday window. These are observations of the selected history, not an inferred clinical compliance score.
+
+### Regression evidence and verification
+
+- Observed red runs: countdown helper absent, surgery-only flags missing, period summaries absent; separately calendar detail/media rendering absent; then qualitative timelines/weekly weight summaries absent. All passed after their respective changes.
+- Added a server-rendered alert-card regression for D−5, D−1 and D0 using a stale persisted seven-day message, plus a rendered calendar-detail test containing the diary URL and answers.
+- Added sparse/irregular history tests for inclusive Fortaleza date filtering, mean/zero/missing handling, weekly gaps, known/absent event flags, qualitative timelines, submission lateness, missing weeks and longest sequence.
+- Expanded the authenticated E2E fixture to multiple periods, surgery-only intake and a diary image. It checks period switching, period means, clinical flags, qualitative/event summaries and calendar diary rendering. Existing default comparison assertions are scoped to the separate comparison region.
+- `npm test`: **100 tests passed across 15 suites**.
+- `npm run lint`: passed.
+- `npm run build -- --webpack`: passed, including TypeScript.
+- `CI=true npm run test:e2e`: **7 passed, 5 skipped** against the production build.
+- `git diff --check`: passed.
+
+Authenticated E2E and pgTAP remain unexecuted locally because the Supabase stack/credentials are absent; the expanded E2E is prepared for CI and is not claimed as locally passed. No migrations or security policies were changed. Unrelated specification gaps listed separately by the reviewer remain outside these four P2 corrections.

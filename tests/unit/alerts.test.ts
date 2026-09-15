@@ -1,5 +1,12 @@
 import { expect, it, vi, afterEach } from 'vitest'
-import { shouldAlert, planAlertRows } from '@/lib/domain/alerts'
+import { shouldAlert, planAlertRows, planAlertMessage } from '@/lib/domain/alerts'
+
+it('refreshes the countdown after creation, through the inclusive expiration date', () => {
+  expect(planAlertMessage('Ana', '2026-10-31', '2026-10-24')).toContain('Faltam 7 dias')
+  expect(planAlertMessage('Ana', '2026-10-31', '2026-10-26')).toContain('Faltam 5 dias')
+  expect(planAlertMessage('Ana', '2026-10-31', '2026-10-30')).toContain('Falta 1 dia')
+  expect(planAlertMessage('Ana', '2026-10-31', '2026-10-31')).toContain('Vence hoje')
+})
 
 afterEach(() => vi.unstubAllEnvs())
 it('alerts at exactly seven calendar days, including month/year boundaries', () => {

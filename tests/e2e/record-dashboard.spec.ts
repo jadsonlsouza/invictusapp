@@ -48,13 +48,17 @@ test.describe('patient records with real Supabase', () => {
     const { data: id, error } = await admin.rpc('onboard_patient', { p_profile_id: patient.user.id, p_nutritionist_id: owner.user.id, p_name: 'Ágata Prontuário', p_email: patientEmail, p_whatsapp: '85999999999', p_start: planStart, p_months: 48 })
     if (error) throw error
     patientId = id
-    const { error: intakeError } = await admin.rpc('complete_anamnese', { p_patient_id: id, p_data: { currentWeight: 82, goal: 'Melhorar a rotina', hasAllergy: true, allergies: ['Leite'] } })
+    const { error: intakeError } = await admin.rpc('complete_anamnese', { p_patient_id: id, p_data: { currentWeight: 82, goal: 'Melhorar a rotina', hasSurgery: true, surgeries: 'Cirurgia bariátrica' } })
     if (intakeError) throw intakeError
-    const { data: feedback, error: feedbackError } = await admin.from('feedbacks').insert({ patient_id: id, cycle_key: '2026-W01', submitted_at: `${today}T15:00:00Z`, data: { fastingWeight: 79, notes: 'Registro do calendário' } }).select('id').single()
+    const { data: feedback, error: feedbackError } = await admin.from('feedbacks').insert({ patient_id: id, cycle_key: '2026-W01', submitted_at: `${today}T15:00:00Z`, data: { fastingWeight: 79, notes: 'Registro do calendário', bowelFrequency: 'Diária', mostHungryMeal: 'Almoço', leastHungryMeal: 'Café da manhã', newMedication: true, medicationDetails: 'Prescrição recente', needsAdjustment: true, adjustmentDetails: 'Mais opções de lanche' } }).select('id').single()
     if (feedbackError) throw feedbackError
     lastId = feedback.id
+    const olderDate = new Date(`${today}T15:00:00Z`)
+    olderDate.setUTCDate(olderDate.getUTCDate() - 60)
+    const { error: olderError } = await admin.from('feedbacks').insert({ patient_id: id, cycle_key: '2026-W02', submitted_at: olderDate.toISOString(), data: { fastingWeight: 85 } })
+    if (olderError) throw olderError
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64')
-    for (const [kind, path, table] of [['front', `${id}/anamnese/front.png`, 'anamnese_media'], ['front', `${id}/feedback/2026-W01/front-test.png`, 'feedback_media']] as const) {
+    for (const [kind, path, table] of [['front', `${id}/anamnese/front.png`, 'anamnese_media'], ['front', `${id}/feedback/2026-W01/front-test.png`, 'feedback_media'], ['diary', `${id}/feedback/2026-W01/diary-test.png`, 'feedback_media']] as const) {
       const { error: uploadError } = await admin.storage.from('clinical-media').upload(path, png, { contentType: 'image/png' })
       if (uploadError) throw uploadError
       const { error: mediaError } = await admin.from(table).insert({ patient_id: id, kind, path, mime: 'image/png', size_bytes: png.length, ...(table === 'feedback_media' ? { feedback_id: lastId, cycle_key: '2026-W01' } : {}) })
@@ -75,7 +79,7 @@ test.describe('patient records with real Supabase', () => {
     await expect(page.getByText(/O plano de Ágata Prontuário vence em/)).toBeVisible()
     await page.getByRole('link', { name: 'Pacientes', exact: true }).click()
     await page.getByLabel('Buscar paciente').fill('agata')
-    await page.getByLabel('Condição clínica').selectOption('Alergias')
+    await page.getByLabel('Condição clínica').selectOption('Cirurgias')
     await expect(page.getByRole('link', { name: 'Ágata Prontuário' })).toBeVisible()
     await page.getByLabel('Status do plano').selectOption('expired')
     await expect(page.getByText('Nenhum paciente corresponde aos filtros.')).toBeVisible()
@@ -83,14 +87,27 @@ test.describe('patient records with real Supabase', () => {
     await page.getByRole('link', { name: 'Ágata Prontuário' }).click()
     await expect(page).toHaveURL(new RegExp(`/pacientes/${patientId}$`))
     await expect(page.getByText('Variação desde a anamnese: -3 kg')).toBeVisible()
+    await expect(page.getByText('Cirurgia bariátrica')).toBeVisible()
+    await expect(page.getByText('Sem sinalizações informadas.')).toHaveCount(0)
+    await expect(page.getByText('Média de peso em jejum: 82 kg (2 observações).')).toBeVisible()
+    await page.getByLabel('Período da evolução').selectOption('30')
+    await expect(page.getByText('Média de peso em jejum: 79 kg (1 observações).')).toBeVisible()
+    await expect(page.getByText('Variação no período: dados insuficientes')).toBeVisible()
+    await expect(page.getByText(/Regularidade: 1 de/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Função intestinal', exact: true }).getByText('Atual no período: Diária')).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Novas medicações', exact: true }).getByText(/Prescrição recente/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Pedidos de ajuste alimentar', exact: true }).getByText(/Mais opções de lanche/)).toBeVisible()
     const day = page.getByRole('button', { name: `${dateLabel} — feedback recebido`, exact: true })
     await expect(day).toHaveClass('feedback-day')
     await day.click()
     await expect(page.getByText('Registro do calendário')).toBeVisible()
+    await expect(page.getByRole('img', { name: 'Imagem do diário alimentar', exact: true })).toBeVisible()
+    await expect.poll(() => page.getByRole('img', { name: 'Imagem do diário alimentar', exact: true }).evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
     await expect(page.getByLabel('Registro inicial', { exact: true })).toHaveValue('intake')
     await expect(page.getByLabel('Registro final', { exact: true })).toHaveValue(lastId)
-    await expect(page.locator('.comparison-photo')).toHaveCount(2)
-    for (const photo of await page.locator('.comparison-photo').all()) { await expect(photo).toHaveAttribute('src', /\/object\/sign\/clinical-media\/.+token=/); await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0) }
+    const comparison = page.getByRole('region', { name: 'Comparação de fotos', exact: true })
+    await expect(comparison.locator('.comparison-photo')).toHaveCount(2)
+    for (const photo of await comparison.locator('.comparison-photo').all()) { await expect(photo).toHaveAttribute('src', /\/object\/sign\/clinical-media\/.+token=/); await expect.poll(() => photo.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0) }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
     await login(page, patientEmail)
     await expect(page.getByText(/O plano de Ágata Prontuário vence em/)).toBeVisible()
