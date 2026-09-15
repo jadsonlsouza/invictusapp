@@ -50,7 +50,7 @@ begin
   insert into public.profiles (id, role, full_name)
   values (
     new.id,
-    case when new.raw_user_meta_data ->> 'role' = 'nutritionist' then 'nutritionist'::public.profile_role else 'patient'::public.profile_role end,
+    case when new.raw_app_meta_data ->> 'role' = 'nutritionist' then 'nutritionist'::public.profile_role else 'patient'::public.profile_role end,
     coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')
   );
   return new;

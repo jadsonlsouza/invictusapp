@@ -30,3 +30,22 @@ The destination suite was first run before `lib/auth/destination.ts` existed and
 - The current Next.js 16 release warns that `middleware.ts` is deprecated in favor of `proxy.ts`; this task explicitly requires `middleware.ts`, so it remains in place.
 - The default Turbopack build cannot run in this sandbox because its CSS processing attempts to bind an internal port. The equivalent Webpack build passed.
 - `npm install` reports two moderate dependency audit findings and an engine warning from `eslint-visitor-keys` under Node 23.10.0. These originate in the dependency graph; no application code warning or test failure remains.
+
+## Fix round 1
+
+### Files
+
+- `supabase/migrations/202609140001_profiles.sql`: the Auth trigger now derives the privileged `nutritionist` role only from `raw_app_meta_data`, which is writable only by trusted Supabase admin/service-role operations. User-controlled `raw_user_meta_data` remains limited to the display name.
+- `tests/unit/profile-role-provisioning.test.ts`: checks the trigger's trusted metadata source, absence of authenticated insert policy, and immutable role guard in the update policy.
+- `supabase/tests/rls.sql`: pgTAP checks the exact RLS policy set and commands, and verifies the deployed trigger's role source.
+
+### Tests
+
+```text
+npm run test -- tests/unit/profile-role-provisioning.test.ts   3 passed
+npm run test                                                   7 passed
+npm run lint                                                   exit 0
+git diff --check                                               exit 0
+```
+
+`supabase test db` could not run because neither Supabase CLI nor Docker is installed in this environment. The checked-in pgTAP suite is ready to run against a local Supabase database.
