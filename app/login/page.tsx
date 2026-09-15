@@ -1,0 +1,64 @@
+'use client'
+
+import { FormEvent, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { destinationFor, type Profile } from '@/lib/auth/destination'
+import { createClient } from '@/lib/supabase/client'
+
+export default function LoginPage() {
+  const [message, setMessage] = useState<string | null>(null)
+  const router = useRouter()
+
+  async function signIn(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const supabase = createClient()
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: String(form.get('email')),
+      password: String(form.get('password')),
+    })
+    if (error || !data.user) {
+      setMessage('Não foi possível entrar. Verifique seus dados.')
+      return
+    }
+
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('role, anamnese_completed_at')
+      .eq('id', data.user.id)
+      .maybeSingle()
+    const destination = destinationFor(profile ? {
+      role: profile.role,
+      anamneseCompletedAt: profile.anamnese_completed_at,
+    } as Profile : null)
+    router.replace(destination)
+    router.refresh()
+  }
+
+  async function signInWithGoogle() {
+    const supabase = createClient()
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    })
+    if (error) setMessage('Não foi possível iniciar o login com Google.')
+  }
+
+  return (
+    <main className="auth-shell">
+      <section className="auth-card" aria-labelledby="login-title">
+        <p className="wordmark">INVICTUS</p>
+        <h1 id="login-title">Entrar</h1>
+        <form onSubmit={signIn} className="auth-form">
+          <label htmlFor="email">E-mail</label>
+          <input id="email" name="email" type="email" autoComplete="email" required />
+          <label htmlFor="password">Senha</label>
+          <input id="password" name="password" type="password" autoComplete="current-password" required />
+          <button type="submit">Entrar</button>
+        </form>
+        <button type="button" className="secondary-button" onClick={signInWithGoogle}>Continuar com Google</button>
+        {message && <p role="status">{message}</p>}
+      </section>
+    </main>
+  )
+}

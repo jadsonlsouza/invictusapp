@@ -1,0 +1,18 @@
+@import "tailwindcss";
+:root { --navy: #081A33; --navy-light: #0D2A4A; --blue-deep: #1E4B73; --blue: #2F8CFF; --blue-pale: #B9DCFF; --surface: #F5F8FC; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--surface); color: var(--navy); font-family: Arial, Helvetica, sans-serif; }
+.landing, .auth-shell { min-height: 100dvh; display: grid; place-items: center; padding: 1.5rem; }
+.landing { background: var(--navy); }
+.landing-content { text-align: center; }
+.wordmark { margin: 0; color: var(--blue-pale); font-size: clamp(2rem, 8vw, 4rem); font-weight: 800; letter-spacing: .22em; }
+.login-link, button { display: inline-block; border: 0; border-radius: .5rem; background: var(--blue); color: white; font: inherit; font-weight: 700; padding: .75rem 1.25rem; text-decoration: none; cursor: pointer; }
+.landing .login-link { margin-top: 2rem; }
+.auth-card { width: min(100%, 28rem); border-radius: 1rem; background: white; padding: 2rem; box-shadow: 0 1rem 3rem rgb(8 26 51 / 16%); }
+.auth-card .wordmark { color: var(--blue-deep); font-size: 1.25rem; }
+.auth-card h1 { margin: 1.5rem 0; }
+.auth-form { display: grid; gap: .55rem; }
+.auth-form input { border: 1px solid var(--blue-pale); border-radius: .5rem; padding: .75rem; }
+.auth-form button { margin-top: 1rem; }
+.secondary-button { width: 100%; margin-top: .75rem; background: var(--navy-light); }
+.app-shell { padding: 2rem; }
