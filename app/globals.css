@@ -46,4 +46,22 @@ body { margin: 0; background: var(--surface); color: var(--navy); font-family: A
 .upload-card img { max-width: 100%; height: auto; max-height: 240px; object-fit: contain; border-radius: .5rem; }
 .clinical-form [role="alert"] { color: #ffb5b5; }
 .plan-history { display: grid; gap: 1rem; padding-left: 1.25rem; color: var(--blue-pale); }
+.feedback-notice { padding: 1rem; border: 1px solid var(--blue-pale); border-radius: .5rem; line-height: 1.6; }
+.feedback-history { border-top: 1px solid var(--blue-deep); margin-top: 2rem; padding-top: 1rem; }
+.feedback-history details { margin: 1rem 0; }
+.clinical-card summary { cursor: pointer; padding: .75rem 0; color: var(--blue-pale); }
+.feedback-answers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.feedback-answers dt { color: var(--blue-pale); font-size: .85rem; }
+.feedback-answers dd { margin: .4rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.5; }
+.review-card { width: min(100%, 64rem); }
+.review-list { list-style: none; padding: 0; display: grid; gap: 1rem; }
+.review-row { border: 1px solid var(--blue-deep); border-radius: .75rem; padding: 1.25rem; }
+.review-row-heading, .review-actions, .review-counts, .feedback-media-links { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
+.review-row-heading { justify-content: space-between; }
+.review-actions { margin-top: 1.25rem; }
+.review-actions .clinical-toggle { display: flex; align-items: center; gap: .75rem; }
+.review-status, .review-counts span { border: 1px solid var(--blue-deep); border-radius: .5rem; padding: .4rem .75rem; }
+.review-status-concluído { color: #a3e6bf; border-color: #398a60; }
+.review-row [role="alert"] { color: #ffb5b5; }
+@media (max-width: 480px) { .feedback-answers { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .clinical-grid { grid-template-columns: 1fr; } .clinical-card { border-radius: .75rem; } }
