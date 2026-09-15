@@ -16,3 +16,34 @@ body { margin: 0; background: var(--surface); color: var(--navy); font-family: A
 .auth-form button { margin-top: 1rem; }
 .secondary-button { width: 100%; margin-top: .75rem; background: var(--navy-light); }
 .app-shell { padding: 2rem; }
+.clinical-shell { min-height: 100dvh; background: var(--navy); color: var(--surface); padding: clamp(1rem, 4vw, 3rem); }
+.clinical-card { width: min(100%, 48rem); margin: 0 auto; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--navy-light); border: 1px solid var(--blue-deep); border-radius: 1rem; }
+.clinical-card a { color: var(--blue-pale); }
+.clinical-kicker { font-size: .75rem; font-weight: 800; letter-spacing: .15em; color: var(--blue-pale); margin-top: 1.5rem; }
+.clinical-card h1 { font-size: clamp(1.7rem, 5vw, 2.3rem); margin: 1.25rem 0; }
+.clinical-card h2 { font-size: 1.2rem; }
+.clinical-form, .wizard-fields { display: grid; gap: 1.25rem; }
+.clinical-form label { display: grid; gap: .5rem; line-height: 1.5; }
+.clinical-form input, .clinical-form textarea { width: 100%; min-height: 48px; border: 1px solid var(--blue-deep); border-radius: .5rem; padding: .75rem; background: var(--navy); color: var(--surface); font: inherit; color-scheme: dark; }
+.clinical-form input:focus-visible, .clinical-form textarea:focus-visible, .clinical-form button:focus-visible { outline: 2px solid var(--blue-pale); outline-offset: 3px; }
+.clinical-form .clinical-toggle { display: flex; align-items: center; gap: .75rem; cursor: pointer; }
+.clinical-toggle input { width: 24px; height: 24px; min-height: 24px; accent-color: var(--blue); }
+.clinical-hint, .upload-card small { color: var(--blue-pale); line-height: 1.6; }
+.clinical-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.clinical-form button:disabled { opacity: .55; cursor: wait; }
+.step-label { display: flex; justify-content: space-between; color: var(--blue-pale); margin-top: 2rem; }
+.intake-card progress { display: block; width: 100%; height: 6px; margin-top: .75rem; accent-color: var(--blue); }
+.wizard-fields { border: 0; padding: 0; margin: 0; min-width: 0; }
+.wizard-actions { display: flex; gap: 1rem; justify-content: space-between; }
+.wizard-actions button { flex: 1; }
+.quiet-button { background: transparent; border: 1px solid var(--blue-deep); color: var(--blue-pale); }
+.tag-list { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0; }
+.tag-list li { display: flex; align-items: center; gap: .5rem; background: var(--navy); border-radius: .5rem; padding-left: .75rem; }
+.tag-list button { padding: .5rem .75rem; background: transparent; }
+.tag-field > button { margin-top: .5rem; }
+.photo-grid { display: grid; gap: 1rem; }
+.upload-card { border: 1px dashed var(--blue-deep); border-radius: .75rem; padding: 1rem; display: grid; gap: .75rem; min-width: 0; }
+.upload-card img { max-width: 100%; height: auto; max-height: 240px; object-fit: contain; border-radius: .5rem; }
+.clinical-form [role="alert"] { color: #ffb5b5; }
+.plan-history { display: grid; gap: 1rem; padding-left: 1.25rem; color: var(--blue-pale); }
+@media (max-width: 480px) { .clinical-grid { grid-template-columns: 1fr; } .clinical-card { border-radius: .75rem; } }

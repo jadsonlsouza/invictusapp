@@ -19,10 +19,16 @@ jobs:
           version: latest
       - run: npm ci
       - run: supabase start
+      - name: Configure local Supabase for application tests
+        run: |
+          node -e 'const {execFileSync}=require("node:child_process"); const fs=require("node:fs"); const config=JSON.parse(execFileSync("supabase",["status","-o","json"],{encoding:"utf8"})); fs.appendFileSync(process.env.GITHUB_ENV, `NEXT_PUBLIC_SUPABASE_URL=${config.API_URL}\nNEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=${config.ANON_KEY}\nSUPABASE_SERVICE_ROLE_KEY=${config.SERVICE_ROLE_KEY}\n`);'
       - name: Test database policies and Auth trigger
         run: |
           test -s supabase/tests/database/profiles_rls.sql
+          test -s supabase/tests/database/rls.sql
           supabase test db
       - run: npm run test
       - run: npm run lint
       - run: npm run build -- --webpack
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
