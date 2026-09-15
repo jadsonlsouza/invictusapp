@@ -27,6 +27,7 @@ jobs:
           test -s supabase/tests/database/profiles_rls.sql
           test -s supabase/tests/database/rls.sql
           test -s supabase/tests/database/feedbacks.sql
+          test -s supabase/tests/database/plan_alerts.sql
           supabase test db
       - run: npm run test
       - run: npm run lint
