@@ -7,32 +7,48 @@ import { createClient } from '@/lib/supabase/client'
 
 export default function LoginPage() {
   const [message, setMessage] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
   const router = useRouter()
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const form = new FormData(event.currentTarget)
-    const supabase = createClient()
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: String(form.get('email')),
-      password: String(form.get('password')),
-    })
-    if (error || !data.user) {
-      setMessage('Não foi possível entrar. Verifique seus dados.')
-      return
-    }
+    setMessage(null)
+    setLoading(true)
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role, anamnese_completed_at')
-      .eq('id', data.user.id)
-      .maybeSingle()
-    const destination = destinationFor(profile ? {
-      role: profile.role,
-      anamneseCompletedAt: profile.anamnese_completed_at,
-    } as Profile : null)
-    router.replace(destination)
-    router.refresh()
+    try {
+      const form = new FormData(event.currentTarget)
+      const supabase = createClient()
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: String(form.get('email')),
+        password: String(form.get('password')),
+      })
+      if (error || !data.user) {
+        setMessage('Não foi possível entrar. Verifique seus dados.')
+        setLoading(false)
+        return
+      }
+
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('role, anamnese_completed_at')
+        .eq('id', data.user.id)
+        .maybeSingle()
+      const role = (profile?.role ?? data.user.app_metadata?.role) as 'patient' | 'nutritionist' | undefined
+      const destination = destinationFor(role ? {
+        role,
+        anamneseCompletedAt: profile?.anamnese_completed_at ?? null,
+      } as Profile : null)
+
+      if (typeof window !== 'undefined') {
+        window.location.href = destination
+      } else {
+        router.replace(destination)
+        router.refresh()
+      }
+    } catch {
+      setMessage('Erro inesperado ao tentar entrar. Tente novamente.')
+      setLoading(false)
+    }
   }
 
   async function signInWithGoogle() {
@@ -54,7 +70,7 @@ export default function LoginPage() {
           <input id="email" name="email" type="email" autoComplete="email" required />
           <label htmlFor="password">Senha</label>
           <input id="password" name="password" type="password" autoComplete="current-password" required />
-          <button type="submit">Entrar</button>
+          <button type="submit" disabled={loading}>{loading ? 'Entrando...' : 'Entrar'}</button>
         </form>
         <button type="button" className="secondary-button" onClick={signInWithGoogle}>Continuar com Google</button>
         {message && <p role="status">{message}</p>}

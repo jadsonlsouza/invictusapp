@@ -6,5 +6,5 @@ export const metadata: Metadata = { title: 'Invictus', description: 'Acompanhame
 export const viewport: Viewport = { themeColor: '#081A33', width: 'device-width', initialScale: 1 }
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-BR"><body><PwaRegistration />{children}</body></html>
+  return <html lang="pt-BR" suppressHydrationWarning><body suppressHydrationWarning><PwaRegistration />{children}</body></html>
 }

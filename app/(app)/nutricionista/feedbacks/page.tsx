@@ -6,6 +6,7 @@ import { requireClinicalUser } from '@/lib/auth/clinical'
 import { cycleKeyFor, reviewStateFor } from '@/lib/domain/feedback-cycle'
 import { feedbackSchema } from '@/lib/feedback/schema'
 import { ReviewRow } from '@/components/feedback/review-row'
+import { ArrowLeft, MessageSquare } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,10 +32,64 @@ export default async function WeeklyFeedbacksPage() {
     })) : []
     return { patient, ...review, feedback: parsed.success ? parsed.data : undefined, submittedAt: feedback?.submitted_at, media: media.filter(file => file !== null) }
   }))
-  return <main className="clinical-shell"><section className="clinical-card review-card">
-    <Link href="/nutricionista">← Painel do nutricionista</Link><p className="clinical-kicker">REVISÃO SEMANAL · {cycle}</p><h1>Feedbacks da semana</h1>
-    <p className="clinical-hint">Terça-feira é a referência do ciclo. Leia as respostas e marque a revisão ao concluir o acompanhamento.</p>
-    <div className="review-counts">{(['pendente', 'recebido', 'concluído'] as const).map(status => <span key={status}>{rows.filter(row => row.status === status).length} {status}</span>)}</div>
-    {rows.length ? <ul className="review-list">{rows.map(row => <ReviewRow key={row.patient.id} {...row} />)}</ul> : <p>Nenhum paciente cadastrado ainda.</p>}
-  </section></main>
+
+  const counts = {
+    pendente: rows.filter(row => row.status === 'pendente').length,
+    recebido: rows.filter(row => row.status === 'recebido').length,
+    'concluído': rows.filter(row => row.status === 'concluído').length,
+  }
+
+  return (
+    <main className="bg-slate-50 min-h-screen p-6">
+      <section className="max-w-5xl mx-auto">
+        <Link href="/nutricionista" className="inline-flex items-center text-slate-500 hover:text-slate-900 mb-6 transition-colors">
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Painel do nutricionista
+        </Link>
+        
+        <div className="mb-6">
+          <div className="flex items-center gap-3 mb-2">
+            <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+              <MessageSquare className="w-6 h-6 text-slate-400" />
+              Feedbacks da Semana
+            </h1>
+            <span className="bg-blue-100 text-blue-700 rounded-full px-3 py-1 text-sm font-medium">
+              {cycle}
+            </span>
+          </div>
+          <p className="text-sm text-slate-500">
+            Terça-feira é a referência do ciclo. Leia as respostas e marque a revisão ao concluir o acompanhamento.
+          </p>
+        </div>
+
+        <div className="flex gap-3 mb-6">
+          <div className="bg-white border border-amber-200 px-4 py-2 rounded-lg flex gap-2 items-center shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span className="font-medium text-amber-900">{counts.pendente}</span>
+            <span className="text-amber-700 text-sm">pendente</span>
+          </div>
+          <div className="bg-white border border-blue-200 px-4 py-2 rounded-lg flex gap-2 items-center shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
+            <span className="font-medium text-blue-900">{counts.recebido}</span>
+            <span className="text-blue-700 text-sm">recebido</span>
+          </div>
+          <div className="bg-white border border-emerald-200 px-4 py-2 rounded-lg flex gap-2 items-center shadow-sm">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span className="font-medium text-emerald-900">{counts['concluído']}</span>
+            <span className="text-emerald-700 text-sm">concluído</span>
+          </div>
+        </div>
+
+        {rows.length ? (
+          <div className="space-y-4 mt-6">
+            {rows.map(row => (
+              <ReviewRow key={row.patient.id} {...row} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-slate-500 bg-white border border-slate-200 rounded-xl p-8 text-center">Nenhum paciente cadastrado ainda.</p>
+        )}
+      </section>
+    </main>
+  )
 }

@@ -1,5 +1,5 @@
 import { requireIntakePatient } from '@/lib/auth/clinical'
-import { AnamneseWizard } from '@/components/anamnese/wizard'
+import { AnamneseWizard } from '@/components/anamnese/new-wizard'
 import { draftSchema } from '@/lib/anamnese/schema'
 import { requireProfile } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'

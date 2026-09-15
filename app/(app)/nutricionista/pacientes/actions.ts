@@ -30,13 +30,26 @@ export async function createPatient(input: unknown): Promise<{ patientId: string
 
 export async function renewPlan(input: unknown): Promise<void> {
   const { supabase, user } = await requireClinicalUser('nutritionist')
-  const parsed = planInput.extend({ patientId: z.uuid(), previousPlanId: z.uuid() }).safeParse(input)
+  const parsed = planInput.extend({ 
+    patientId: z.uuid(), 
+    previousPlanId: z.uuid(),
+    billingReference: z.string().optional()
+  }).safeParse(input)
   if (!parsed.success) throw new Error('Confira as datas e a duração do plano.')
-  const { patientId, previousPlanId, start, months } = parsed.data
+  const { patientId, previousPlanId, start, months, billingReference } = parsed.data
   const { data: patient } = await supabase.from('patients').select('id').eq('id', patientId).eq('nutritionist_id', user.id).single()
   if (!patient) throw new Error('Paciente não encontrado.')
-  const { error } = await supabase.from('plans').insert({ patient_id: patientId, previous_plan_id: previousPlanId, start_date: start, duration_months: months, end_date: calculatePlanEnd(start, months) })
+  const { error } = await supabase.from('plans').insert({ 
+    patient_id: patientId, 
+    previous_plan_id: previousPlanId, 
+    start_date: start, 
+    duration_months: months, 
+    end_date: calculatePlanEnd(start, months),
+    billing_reference: billingReference || null
+  })
   if (error) throw new Error('Não foi possível renovar. Atualize a página e confira se este plano já foi renovado.')
   revalidatePath('/nutricionista')
+  revalidatePath('/nutricionista/planos')
   revalidatePath(`/nutricionista/pacientes/${patientId}/plano`)
+  revalidatePath(`/nutricionista/pacientes/${patientId}`)
 }
