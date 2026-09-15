@@ -1,6 +1,6 @@
 begin;
 
-select plan(6);
+select plan(9);
 
 select policies_are(
   'public',
@@ -31,6 +31,24 @@ select policy_cmd_is(
 select ok(
   pg_get_functiondef('public.handle_new_user()'::regprocedure) like '%raw_app_meta_data%',
   'the auth trigger reads the service-controlled app metadata for role assignment'
+);
+
+select is(
+  public.profile_role_from_app_metadata('{"role":"nutritionist"}'::jsonb),
+  'nutritionist'::public.profile_role,
+  'trusted app metadata can provision a nutritionist'
+);
+
+select is(
+  public.profile_role_from_app_metadata('{}'::jsonb),
+  'patient'::public.profile_role,
+  'missing app metadata role defaults to patient'
+);
+
+select is(
+  public.profile_role_from_app_metadata('{"role":"admin"}'::jsonb),
+  'patient'::public.profile_role,
+  'unknown app metadata role defaults to patient'
 );
 
 select ok(

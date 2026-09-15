@@ -49,3 +49,23 @@ git diff --check                                               exit 0
 ```
 
 `supabase test db` could not run because neither Supabase CLI nor Docker is installed in this environment. The checked-in pgTAP suite is ready to run against a local Supabase database.
+
+## Fix round 2
+
+### Files
+
+- `lib/auth/profile-role.ts`: executable, pure role-provisioning decision. It accepts only `appMetadata.role === 'nutritionist'`; absent, malformed, or unknown metadata yields `patient`, and `userMetadata` is deliberately ignored.
+- `tests/unit/profile-role-provisioning.test.ts`: expands local coverage to exercise a user-metadata promotion attempt, trusted app-metadata promotion, missing metadata, invalid string, and malformed role values.
+- `supabase/migrations/202609140001_profiles.sql`: introduces `profile_role_from_app_metadata(jsonb)` and makes the Auth trigger call it with `new.raw_app_meta_data`.
+- `supabase/tests/rls.sql`: expands future pgTAP verification of the same SQL role decision for accepted, missing, and invalid metadata.
+
+### Tests
+
+```text
+npm run test -- tests/unit/profile-role-provisioning.test.ts   6 passed
+npm run lint                                                   exit 0
+npm run build -- --webpack                                     exit 0
+git diff --check                                               exit 0
+```
+
+The local unit suite is the executed authorization coverage for this environment. The database-level pgTAP suite remains ready for `supabase test db` when Supabase CLI and Docker are available.

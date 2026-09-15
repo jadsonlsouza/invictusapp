@@ -40,6 +40,18 @@ to authenticated
 using (id = auth.uid())
 with check (id = auth.uid() and role = (select role from public.profiles where id = auth.uid()));
 
+create or replace function public.profile_role_from_app_metadata(metadata jsonb)
+returns public.profile_role
+language sql
+immutable
+set search_path = public
+as $$
+  select case
+    when metadata ->> 'role' = 'nutritionist' then 'nutritionist'::public.profile_role
+    else 'patient'::public.profile_role
+  end;
+$$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -50,7 +62,7 @@ begin
   insert into public.profiles (id, role, full_name)
   values (
     new.id,
-    case when new.raw_app_meta_data ->> 'role' = 'nutritionist' then 'nutritionist'::public.profile_role else 'patient'::public.profile_role end,
+    public.profile_role_from_app_metadata(new.raw_app_meta_data),
     coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', '')
   );
   return new;
