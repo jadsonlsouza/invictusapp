@@ -61,7 +61,7 @@ interface JornadaDashboardProps {
     totalXp: number
     levelInfo: {
       level: number
-      title: string
+      title?: string
       currentLevelXp: number
       nextLevelXpRequirement: number
       progressPercent: number
@@ -97,15 +97,12 @@ export function JornadaDashboard({ progress, achievements, missions }: JornadaDa
               ⚔️
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-amber-400 uppercase tracking-widest bg-amber-950/80 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
-                  Nível {levelInfo.level}
-                </span>
-                <span className="text-xs text-slate-400 font-semibold">• Título</span>
-              </div>
-              <h1 className="text-3xl md:text-4xl font-black text-white mt-1">{levelInfo.title}</h1>
+              <span className="text-xs font-bold text-amber-400 uppercase tracking-widest bg-amber-950/80 border border-amber-500/40 px-2.5 py-0.5 rounded-full">
+                Sua Jornada
+              </span>
+              <h1 className="text-3xl md:text-4xl font-black text-white mt-1.5">Nível {levelInfo.level}</h1>
               <p className="text-xs text-slate-300 mt-1">
-                {levelInfo.totalXp} XP acumulados na sua jornada Invictus
+                {levelInfo.totalXp} XP acumulados no Diário Invictus
               </p>
             </div>
           </div>

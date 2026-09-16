@@ -20,7 +20,7 @@ interface PatientNavProps {
   patientName: string
   levelInfo: {
     level: number
-    title: string
+    title?: string
     currentLevelXp: number
     nextLevelXpRequirement: number
     progressPercent: number
@@ -65,7 +65,7 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
         <div className="my-5 p-3.5 bg-slate-800/80 rounded-2xl border border-slate-700/60 shadow-sm">
           <div className="flex items-center justify-between mb-1.5">
             <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-              Nível {levelInfo.level} · {levelInfo.title}
+              Nível {levelInfo.level}
             </span>
             {streak > 0 && (
               <span className="flex items-center gap-1 text-xs font-bold text-orange-400 bg-orange-950/60 border border-orange-500/30 px-2 py-0.5 rounded-full">

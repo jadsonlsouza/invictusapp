@@ -400,7 +400,7 @@ export function calculateDailyXp(dailyScore: number, isInvictusDay: boolean, day
  */
 export interface LevelInfo {
   level: number
-  title: string
+  title?: string
   currentLevelXp: number
   nextLevelXpRequirement: number
   progressPercent: number
@@ -408,13 +408,7 @@ export interface LevelInfo {
 }
 
 export function getTitleForLevel(level: number): string {
-  if (level <= 4) return 'Recruta'
-  if (level <= 9) return 'Discípulo'
-  if (level <= 19) return 'Guerreiro'
-  if (level <= 29) return 'Veterano'
-  if (level <= 39) return 'Guardião'
-  if (level <= 49) return 'Implacável'
-  return 'Invictus'
+  return `Nível ${level}`
 }
 
 export function calculateLevelFromXp(totalXp: number): LevelInfo {
@@ -430,7 +424,7 @@ export function calculateLevelFromXp(totalXp: number): LevelInfo {
       const progressPercent = Math.min(100, Math.round((safeXp / requiredForNext) * 100))
       return {
         level,
-        title: getTitleForLevel(level),
+        title: `Nível ${level}`,
         currentLevelXp: safeXp,
         nextLevelXpRequirement: requiredForNext,
         progressPercent,

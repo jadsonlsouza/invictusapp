@@ -197,30 +197,26 @@ describe('Diário Invictus — Testes Obrigatórios da Planilha & Regras de Neg�
     expect(calculateDailyXp(76, false, true)).toBe(48)
   })
 
-  // Seção 41-42: Níveis e Títulos
-  it('seção 41-42: calcula progressão de níveis e títulos com base no XP acumulado', () => {
+  // Seção 41-42: Níveis
+  it('seção 41-42: calcula progressão de níveis com base no XP acumulado', () => {
     // Nível 1: 0 a 99 XP
     const nv1 = calculateLevelFromXp(50)
     expect(nv1.level).toBe(1)
-    expect(nv1.title).toBe('Recruta')
     expect(nv1.nextLevelXpRequirement).toBe(100)
 
     // Nível 2: 100 XP -> Nível 2 precisa de mais 125 XP para o nível 3
     const nv2 = calculateLevelFromXp(100)
     expect(nv2.level).toBe(2)
-    expect(nv2.title).toBe('Recruta')
     expect(nv2.nextLevelXpRequirement).toBe(125)
 
-    // Nível 5+: Discípulo (100 + 125 + 150 + 175 = 550 XP)
+    // Nível 5+: (100 + 125 + 150 + 175 = 550 XP)
     const nv5 = calculateLevelFromXp(550)
     expect(nv5.level).toBe(5)
-    expect(nv5.title).toBe('Discípulo')
 
-    // Nível 12: Guerreiro
+    // Nível 12
     const nv12 = calculateLevelFromXp(2500)
     expect(nv12.level).toBeGreaterThanOrEqual(10)
     expect(nv12.level).toBeLessThan(20)
-    expect(nv12.title).toBe('Guerreiro')
   })
 
   // Seção 43-44: Streak e Consistência 14 Dias
