@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const protectedPrefixes = ['/anamnese', '/paciente', '/nutricionista']
 
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const isProtected = protectedPrefixes.some((prefix) => request.nextUrl.pathname.startsWith(prefix))
   if (!isProtected) return NextResponse.next()
 
@@ -12,6 +12,7 @@ export async function middleware(request: NextRequest) {
   if (!url || !key) return NextResponse.redirect(new URL('/login', request.url))
 
   let response = NextResponse.next({ request })
+  response.headers.set('Cache-Control', 'private, no-store')
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() {
@@ -20,13 +21,14 @@ export async function middleware(request: NextRequest) {
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value))
         response = NextResponse.next({ request })
+        response.headers.set('Cache-Control', 'private, no-store')
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options))
       },
     },
   })
 
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.redirect(new URL('/login', request.url))
+  const { data } = await supabase.auth.getClaims()
+  if (!data?.claims) return NextResponse.redirect(new URL('/login', request.url))
   return response
 }
 
