@@ -17,8 +17,8 @@ export function FeedbackUpload({ kind, file, onUploaded, onPending }: { kind: Fe
     if (file?.path) createClient().storage.from('clinical-media').createSignedUrl(file.path, 300).then(({ data }) => { if (active) setPreview(data?.signedUrl ?? '') })
     return () => { active = false }
   }, [file?.path])
-  return <div className="upload-card">
-    <label>{labels[kind]} (opcional)<input type="file" accept="image/jpeg,image/png,image/webp" disabled={pending} onChange={event => {
+  return <div className="upload-card min-w-0 overflow-hidden">
+    <label className="block min-w-0 break-words">{labels[kind]} (opcional)<input className="mt-2 block w-full max-w-full min-w-0 overflow-hidden text-xs" type="file" accept="image/jpeg,image/png,image/webp" disabled={pending} onChange={event => {
       const selected = event.target.files?.[0]
       if (!selected) return
       const valid = feedbackUploadSchema.safeParse({ kind, mime: selected.type, size: selected.size })

@@ -203,7 +203,7 @@ export function AnamneseWizard({ initialData, initialStep }: { initialData: Anam
                     <div className="mt-8">
                       <h3 className="text-lg font-bold text-slate-800 mb-2">Fotos de avaliação</h3>
                       <p className="text-sm text-slate-500 mb-4">Opcional: uma foto de frente, uma de lado e uma de costas. Até três fotos, sem filtros.</p>
-                      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {upload('front')}
                         {upload('side')}
                         {upload('back')}

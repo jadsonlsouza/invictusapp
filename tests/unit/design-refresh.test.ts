@@ -8,7 +8,10 @@ import { PatientNav } from '@/components/diario/patient-nav'
 vi.mock('next/navigation', () => ({ usePathname: () => '/paciente' }))
 
 vi.mock('@/app/(app)/paciente/feedback/actions', () => ({ submitFeedbackAction: vi.fn() }))
+vi.mock('@/app/(app)/anamnese/actions', () => ({ confirmIntakeUpload: vi.fn(), requestIntakeUpload: vi.fn() }))
 import { FeedbackWizard } from '@/components/feedback/wizard'
+import { FeedbackUpload } from '@/components/feedback/upload'
+import { PrivateUpload } from '@/components/media/private-upload'
 
 const feedbacks = [
   { submitted_at: '2026-09-01T12:00:00Z', data: { fastingWeight: 80, adherence: 80, waterLiters: 2 } },
@@ -73,5 +76,27 @@ describe('patient mobile navigation', () => {
     const mobileNav = html.match(/<nav[^>]*md:hidden[^>]*>([\s\S]*?)<\/nav>/)?.[1]
     expect(mobileNav).toContain('href="/paciente/feedback"')
     expect(mobileNav).toContain('Feedback Semanal')
+  })
+})
+
+describe('upload card containment', () => {
+  it('keeps feedback upload labels and file input within the card width', () => {
+    const html = renderToStaticMarkup(createElement(FeedbackUpload, {
+      kind: 'diary',
+      onUploaded: vi.fn(),
+      onPending: vi.fn(),
+    }))
+    expect(html).toMatch(/class="[^"]*upload-card[^"]*overflow-hidden/)
+    expect(html).toMatch(/<input[^>]*class="[^"]*w-full[^"]*max-w-full[^>]*type="file"/)
+  })
+
+  it('keeps intake upload labels and file input within the card width', () => {
+    const html = renderToStaticMarkup(createElement(PrivateUpload, {
+      kind: 'front',
+      onUploaded: async () => undefined,
+      onPending: vi.fn(),
+    }))
+    expect(html).toMatch(/class="[^"]*upload-card[^"]*overflow-hidden/)
+    expect(html).toMatch(/<input[^>]*class="[^"]*w-full[^"]*max-w-full[^>]*type="file"/)
   })
 })

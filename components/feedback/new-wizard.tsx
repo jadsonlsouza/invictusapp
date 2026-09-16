@@ -184,7 +184,7 @@ export default function PatientAssessmentForm({ cycleKey, existing }: { cycleKey
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Fotos do Corpo e Checklist</label>
                   <p className="text-xs text-slate-500 mb-4">Fotos sem filtros ajudam a acompanhar sua evolução. As imagens são privadas e acessíveis a você e ao seu nutricionista.</p>
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                     {(['front', 'side', 'back', 'diary'] as const).map(kind => 
                       <FeedbackUpload 
                         key={kind} 

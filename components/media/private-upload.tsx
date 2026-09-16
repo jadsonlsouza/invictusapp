@@ -17,8 +17,8 @@ export function PrivateUpload({ kind, path, onUploaded, onPending }: { kind: Med
     if (path) createClient().storage.from('clinical-media').createSignedUrl(path, 300).then(({ data }) => { if (active) setPreview(data?.signedUrl ?? '') })
     return () => { active = false }
   }, [path])
-  return <div className="upload-card">
-    <label>{labels[kind]}<input aria-label={labels[kind]} type="file" accept={kind === 'exam' ? 'application/pdf' : 'image/jpeg,image/png,image/webp'} disabled={pending} onChange={event => {
+  return <div className="upload-card min-w-0 overflow-hidden">
+    <label className="block min-w-0 break-words">{labels[kind]}<input className="mt-2 block w-full max-w-full min-w-0 overflow-hidden text-xs" aria-label={labels[kind]} type="file" accept={kind === 'exam' ? 'application/pdf' : 'image/jpeg,image/png,image/webp'} disabled={pending} onChange={event => {
       const file = event.target.files?.[0]
       if (!file) return
       const valid = uploadSchema.safeParse({ kind, mime: file.type, size: file.size })
