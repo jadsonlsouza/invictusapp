@@ -252,11 +252,21 @@ export async function ensureDailyLog(supabase: SupabaseClient, userId: string, d
 
   const { data: created, error } = await supabase
     .from('daily_logs')
-    .insert({ user_id: userId, date: dateStr })
+    .upsert({ user_id: userId, date: dateStr }, { onConflict: 'user_id,date' })
     .select('id')
     .single()
 
-  if (error || !created) throw new Error('Não foi possível inicializar o dia.')
+  if (error || !created) {
+    const { data: retry } = await supabase
+      .from('daily_logs')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('date', dateStr)
+      .maybeSingle()
+    if (retry?.id) return retry.id
+    console.error('Error in ensureDailyLog:', error)
+    throw new Error('Não foi possível inicializar o dia.')
+  }
   return created.id
 }
 
