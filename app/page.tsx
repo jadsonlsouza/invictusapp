@@ -15,7 +15,8 @@ export default function Home() {
           <p className="landing-lead">Acompanhamento on-line e presencial, feito para quem quer evoluir com estratégia, consistência e uma rotina que funciona de verdade.</p>
           <div className="landing-actions">
             <a className="landing-primary" href="https://wa.me/5584996438888?text=Ol%C3%A1%2C%20quero%20saber%20mais%20sobre%20a%20Consultoria%20Invictus.">Conhecer a consultoria</a>
-            <Link className="landing-secondary" href="/login">Já sou paciente</Link>
+            <Link className="landing-secondary" href="/cadastro">Criar acesso</Link>
+            <Link className="landing-text-link" href="/login">Já sou paciente</Link>
           </div>
           <ul className="landing-points" aria-label="Destaques da consultoria">
             <li>On-line e presencial</li>
