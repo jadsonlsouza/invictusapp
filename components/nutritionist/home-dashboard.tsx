@@ -7,6 +7,7 @@ import {
   Home, 
   Users, 
   UserPlus, 
+  UserRoundCheck,
   MessageSquare, 
   Settings, 
   Bell, 
@@ -110,6 +111,14 @@ export default function NutritionistHome({
           >
             <UserPlus size={18} />
             <span>Cadastrar Paciente</span>
+          </Link>
+
+          <Link 
+            href="/nutricionista/solicitacoes" 
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all font-medium text-sm text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+          >
+            <UserRoundCheck size={18} />
+            <span>Solicitações de acesso</span>
           </Link>
 
           <Link 
