@@ -63,7 +63,7 @@ export default function LoginPage() {
   return (
     <main className="auth-shell">
       <section className="auth-card" aria-labelledby="login-title">
-        <p className="wordmark">INVICTUS</p>
+        <img className="brand-wordmark" src="/brand/invictus-dark.png" alt="Invictus Igor Menezes" />
         <h1 id="login-title">Entrar</h1>
         <form onSubmit={signIn} className="auth-form">
           <label htmlFor="email">E-mail</label>

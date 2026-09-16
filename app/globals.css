@@ -8,7 +8,9 @@ body { margin: 0; background: var(--surface); color: var(--navy); font-family: A
 .login-link, .auth-form button, .clinical-form button, .clinical-shell button:not([class*="bg-"]):not([class*="text-"]) { display: inline-block; border: 0; border-radius: .5rem; background: var(--blue); color: white; font: inherit; font-weight: 700; padding: .75rem 1.25rem; text-decoration: none; cursor: pointer; }
 .landing .login-link { margin-top: 2rem; }
 .auth-card { width: min(100%, 28rem); border-radius: 1rem; background: white; padding: 2rem; box-shadow: 0 1rem 3rem rgb(8 26 51 / 16%); }
-.auth-card .wordmark { color: var(--blue-deep); font-size: 1.25rem; }
+.brand-wordmark { display: block; width: min(100%, 18rem); height: auto; margin: 0 auto; }
+.landing .brand-wordmark { width: min(100%, 21rem); }
+.auth-card .brand-wordmark { width: min(100%, 13rem); margin: 0; }
 .auth-card h1 { margin: 1.5rem 0; }
 .auth-form { display: grid; gap: .55rem; }
 .auth-form input { border: 1px solid var(--blue-pale); border-radius: .5rem; padding: .75rem; }

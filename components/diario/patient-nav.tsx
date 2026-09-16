@@ -52,9 +52,7 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
       <aside className="hidden md:flex flex-col w-64 bg-slate-900 border-r border-slate-800 text-slate-200 min-h-screen p-5 shrink-0 fixed left-0 top-0 bottom-0 z-30">
         {/* Brand */}
         <div className="flex items-center gap-3 pb-6 border-b border-slate-800">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 font-black shadow-lg shadow-amber-500/20 text-lg">
-            ⚔️
-          </div>
+          <img src="/brand/invictus-symbol.png" alt="Invictus Igor Menezes" className="w-10 h-10 rounded-xl object-cover shadow-lg shadow-slate-950/20" />
           <div>
             <h1 className="font-bold text-white tracking-wide leading-none">INVICTUS</h1>
             <p className="text-xs text-amber-400 font-semibold tracking-wider uppercase mt-1">Diário de Hábitos</p>
@@ -156,9 +154,7 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
       {/* MOBILE TOP BAR */}
       <header className="md:hidden bg-slate-900 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-slate-950 font-black text-sm">
-            ⚔️
-          </div>
+          <img src="/brand/invictus-symbol.png" alt="Invictus Igor Menezes" className="w-8 h-8 rounded-lg object-cover" />
           <div>
             <div className="flex items-center gap-2">
               <span className="font-bold text-white text-sm">INVICTUS</span>

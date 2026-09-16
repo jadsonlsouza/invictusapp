@@ -19,7 +19,6 @@ import {
   Clock,
   CalendarDays,
   CalendarRange,
-  Activity,
   LogOut
 } from 'lucide-react';
 import { 
@@ -63,9 +62,7 @@ export default function NutritionistHome({
       <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col transition-all duration-300 z-20 shadow-xl shrink-0 overflow-hidden">
         <div className="h-16 flex items-center px-6 border-b border-slate-800">
           <div className="flex items-center gap-2.5 text-white">
-            <div className="w-8 h-8 bg-blue-600 rounded-xl flex items-center justify-center shadow-xs">
-              <Activity size={18} className="text-white" />
-            </div>
+            <img src="/brand/invictus-symbol.png" alt="Invictus Igor Menezes" className="w-8 h-8 rounded-xl object-cover shadow-xs" />
             <span className="font-extrabold text-xl tracking-tight">Invictus</span>
           </div>
         </div>

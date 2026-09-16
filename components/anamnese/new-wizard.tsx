@@ -160,7 +160,7 @@ export function AnamneseWizard({ initialData, initialStep }: { initialData: Anam
       <header aria-label="Anamnese inicial" className="md:hidden sticky top-0 z-30 border-b border-slate-800 bg-slate-950 px-4 py-3 text-white shadow-lg shadow-slate-950/20">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-sm">⚔️</div>
+            <img src="/brand/invictus-symbol.png" alt="Invictus Igor Menezes" className="w-8 h-8 shrink-0 rounded-lg object-cover" />
             <div className="min-w-0">
               <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-amber-400">Invictus</p>
               <h1 className="text-sm font-bold truncate">Anamnese inicial</h1>
