@@ -3,6 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { MetricInsights } from '@/components/insights/metric-insights'
 import { MetricChart } from '@/components/insights/metric-chart'
+import { PatientNav } from '@/components/diario/patient-nav'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/paciente' }))
 
 vi.mock('@/app/(app)/paciente/feedback/actions', () => ({ submitFeedbackAction: vi.fn() }))
 import { FeedbackWizard } from '@/components/feedback/wizard'
@@ -56,5 +59,19 @@ describe('focused feedback steps', () => {
     expect(html).toContain('Próxima etapa: Adesão ao plano')
     expect(html).toContain('aria-label="Diminuir Peso em jejum (kg)"')
     expect(html).toContain('aria-label="Aumentar Peso em jejum (kg)"')
+  })
+})
+
+describe('patient mobile navigation', () => {
+  it('keeps the weekly feedback shortcut in the bottom navigation', () => {
+    const html = renderToStaticMarkup(createElement(PatientNav, {
+      patientName: 'Ana Silva',
+      levelInfo: { level: 2, currentLevelXp: 20, nextLevelXpRequirement: 100, progressPercent: 20, totalXp: 120 },
+      streak: 0,
+      hasGoals: true,
+    }))
+    const mobileNav = html.match(/<nav[^>]*md:hidden[^>]*>([\s\S]*?)<\/nav>/)?.[1]
+    expect(mobileNav).toContain('href="/paciente/feedback"')
+    expect(mobileNav).toContain('Feedback Semanal')
   })
 })

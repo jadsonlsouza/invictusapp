@@ -202,9 +202,9 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
 
       {/* MOBILE BOTTOM NAVIGATION */}
       <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 z-40 px-2 py-1.5">
-        <div className="grid grid-cols-4 gap-1">
-          {navItems.filter(i => i.href !== '/paciente/metas').map((item) => {
-            const isActive = item.exact ? pathname === item.href : pathname.startsWith(item.href)
+        <div className="grid grid-cols-5 gap-1">
+          {[...navItems.filter(i => i.href !== '/paciente/metas'), secondaryItems[0]].map((item) => {
+            const isActive = item.href === '/paciente' ? pathname === item.href : pathname.startsWith(item.href)
             const Icon = item.icon
             return (
               <Link
