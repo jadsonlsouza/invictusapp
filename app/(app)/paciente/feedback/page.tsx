@@ -7,12 +7,24 @@ import { cycleKeyFor } from '@/lib/domain/feedback-cycle'
 import { feedbackSchema } from '@/lib/feedback/schema'
 import Link from 'next/link'
 import { FeedbackAnswers } from '@/components/feedback/answers'
+import { requireClinicalUser } from '@/lib/auth/clinical'
+import { PendingApprovalCard } from '@/components/patient/pending-approval-card'
 
 export const dynamic = 'force-dynamic'
 
 export default async function FeedbackPage() {
   const profile = await requireProfile()
   if (destinationFor(profile) !== '/paciente') redirect(destinationFor(profile))
+
+  const pendingContext = await requireClinicalUser('patient')
+  const { data: linkedPatient } = await pendingContext.supabase
+    .from('patients')
+    .select('id')
+    .eq('profile_id', pendingContext.user.id)
+    .maybeSingle()
+  if (!linkedPatient) {
+    return <main className="clinical-shell"><section className="clinical-card intake-card"><PendingApprovalCard status="pending" /></section></main>
+  }
   
   const { patient, supabase, hasActivePlan } = await requireFeedbackPatient(false)
   const cycleKey = cycleKeyFor(new Date())

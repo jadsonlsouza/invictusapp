@@ -60,6 +60,12 @@ body { margin: 0; background: var(--surface); color: var(--navy); font-family: A
 .auth-switch { margin: 1.25rem 0 0; color: #53667d; font-size: .87rem; text-align: center; }
 .auth-switch a { color: var(--blue-deep); font-weight: 800; }
 .auth-message { margin: 1rem 0 0; padding: .75rem; border-radius: .5rem; background: #edf6ff; color: #17436b; font-size: .85rem; line-height: 1.5; }
+.pending-approval-card { padding: 1rem 0; }
+.pending-approval-card .clinical-kicker { margin-top: 0; }
+.pending-approval-card h1 { margin: .75rem 0 1rem; }
+.pending-approval-card p:not(.clinical-kicker) { max-width: 38rem; color: var(--blue-pale); line-height: 1.65; }
+.pending-approval-link { display: inline-flex; margin-top: 1rem; border: 1px solid var(--blue-deep); border-radius: .65rem; padding: .75rem 1rem; color: white; font-weight: 700; text-decoration: none; }
+.pending-approval-link:hover { background: var(--blue-deep); }
 .secondary-button { width: 100%; margin-top: .75rem; background: var(--navy-light); }
 .app-shell { padding: 2rem; }
 .clinical-shell { min-height: 100dvh; background: var(--navy); color: var(--surface); padding: clamp(1rem, 4vw, 3rem); }

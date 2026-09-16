@@ -1,7 +1,7 @@
-import { redirect } from 'next/navigation'
 import { requireClinicalUser } from '@/lib/auth/clinical'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { PatientProfileManager, type PatientProfileData } from '@/components/patient/profile-manager'
+import { PendingApprovalCard } from '@/components/patient/pending-approval-card'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,13 +9,20 @@ export default async function PatientProfilePage() {
   const { user } = await requireClinicalUser('patient')
   const admin = createAdminClient()
 
-  const [profileResult, patientResult] = await Promise.all([
+  const [profileResult, patientResult, requestResult] = await Promise.all([
     admin.from('profiles').select('full_name').eq('id', user.id).single(),
-    admin.from('patients').select('id, full_name, email, whatsapp').eq('profile_id', user.id).maybeSingle()
+    admin.from('patients').select('id, full_name, email, whatsapp').eq('profile_id', user.id).maybeSingle(),
+    admin.from('access_requests').select('status').eq('profile_id', user.id).maybeSingle(),
   ])
 
   if (!patientResult.data) {
-    redirect('/paciente')
+    return (
+      <main className="clinical-shell">
+        <div className="clinical-card intake-card">
+          <PendingApprovalCard status={requestResult.data?.status === 'rejected' ? 'rejected' : 'pending'} />
+        </div>
+      </main>
+    )
   }
 
   const patient = patientResult.data
