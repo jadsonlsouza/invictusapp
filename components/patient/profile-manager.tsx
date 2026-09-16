@@ -15,6 +15,8 @@ import {
   Phone, 
   Mail, 
   KeyRound,
+  ClipboardList,
+  ArrowRight,
   Eye,
   EyeOff
 } from 'lucide-react'
@@ -29,6 +31,7 @@ export type PatientProfileData = {
   usualWeight?: number
   height?: number
   avatarUrl?: string
+  anamneseCompleted: boolean
 }
 
 export function PatientProfileManager({ initialData }: { initialData: PatientProfileData }) {
@@ -153,6 +156,33 @@ export function PatientProfileManager({ initialData }: { initialData: PatientPro
             Gerencie seus dados pessoais, objetivo clínico, medidas e segurança de acesso.
           </p>
         </div>
+
+        {initialData.anamneseCompleted ? (
+          <section aria-label="Anamnese concluída" className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 sm:p-6 flex items-start gap-4">
+            <span className="shrink-0 rounded-xl bg-emerald-600 p-2.5 text-white">
+              <CheckCircle2 className="w-5 h-5" />
+            </span>
+            <div>
+              <h2 className="font-bold text-emerald-950">Anamnese concluída</h2>
+              <p className="text-sm text-emerald-800 mt-1">Seu nutricionista já pode considerar essas informações no seu acompanhamento.</p>
+            </div>
+          </section>
+        ) : (
+          <section aria-label="Anamnese opcional" className="rounded-2xl bg-slate-950 p-5 sm:p-6 text-white shadow-lg shadow-slate-900/10 flex flex-col sm:flex-row sm:items-center gap-4 sm:justify-between">
+            <div className="flex items-start gap-4">
+              <span className="shrink-0 rounded-xl bg-blue-500/20 p-2.5 text-blue-200 ring-1 ring-blue-300/30">
+                <ClipboardList className="w-5 h-5" />
+              </span>
+              <div>
+                <h2 className="font-bold">Anamnese opcional</h2>
+                <p className="text-sm text-slate-300 mt-1">Suas metas e feedbacks já estão liberados. Preencha quando quiser dar mais contexto ao seu acompanhamento.</p>
+              </div>
+            </div>
+            <Link href="/anamnese" className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-blue-500 px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-400">
+              Preencher agora <ArrowRight className="w-4 h-4" />
+            </Link>
+          </section>
+        )}
 
         {/* 1. Formulário de Dados e Objetivo */}
         <form onSubmit={handleProfileSubmit} className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6">

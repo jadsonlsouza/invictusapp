@@ -55,10 +55,10 @@ describe('feedback server boundary', () => {
     await expect(requestFeedbackUpload({ kind: 'front', mime: 'image/jpeg', size: 100 })).rejects.toThrow('plano ativo')
     expect(mock.admin).not.toHaveBeenCalled()
   })
-  it('blocks a direct action request before intake completion', async () => {
+  it('accepts feedback from a patient who has not completed the optional intake', async () => {
     mock.clinical.mockResolvedValue({ user: { id: 'user-id' }, profile: { anamnese_completed_at: null }, supabase: { from: mock.from } })
-    await expect(submitFeedback({ data, cycleKey: '2026-W38' })).rejects.toThrow('anamnese')
-    expect(mock.rpc).not.toHaveBeenCalled()
+    await expect(submitFeedback({ data, cycleKey: '2026-W38' })).resolves.toBeUndefined()
+    expect(mock.rpc).toHaveBeenCalledWith('submit_weekly_feedback', expect.objectContaining({ p_patient_id: patientId, p_cycle: '2026-W38' }))
   })
   it('accepts Monday early submission and derives identity from the authenticated user', async () => {
     await submitFeedback({ data, cycleKey: '2026-W38', patientId: 'forged' })

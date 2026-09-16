@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest'
 import { destinationFor } from '@/lib/auth/destination'
 
-test('routes an incomplete patient to intake', () => {
-  expect(destinationFor({ role: 'patient', anamneseCompletedAt: null })).toBe('/anamnese')
+test('routes an incomplete patient straight to their goals', () => {
+  expect(destinationFor({ role: 'patient', anamneseCompletedAt: null })).toBe('/paciente')
 })
 
 test('routes a nutritionist to the dashboard', () => {

@@ -11,7 +11,7 @@ insert into auth.users(id, email, raw_app_meta_data, raw_user_meta_data) values
 select public.onboard_patient('b0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000001', 'Paciente Feedback Um', 'feedback-patient-one@example.test', '85999999999', (now() at time zone 'America/Fortaleza')::date, 1);
 select public.onboard_patient('b0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000002', 'Paciente Feedback Dois', 'feedback-patient-two@example.test', '85999999998', (now() at time zone 'America/Fortaleza')::date, 1);
 select public.onboard_patient('b0000000-0000-4000-8000-000000000005', 'b0000000-0000-4000-8000-000000000001', 'Paciente Feedback Vencido', 'feedback-expired@example.test', '85999999997', '2020-01-01', 1);
-update public.profiles set anamnese_completed_at = now() where id in ('b0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000004', 'b0000000-0000-4000-8000-000000000005');
+update public.profiles set anamnese_completed_at = now() where id in ('b0000000-0000-4000-8000-000000000003', 'b0000000-0000-4000-8000-000000000005');
 
 select is(to_char('2026-09-14T12:00:00-03:00'::timestamptz at time zone 'America/Fortaleza', 'IYYY-"W"IW'), '2026-W38', 'Monday early feedback belongs to Tuesday cycle');
 select is(to_char('2026-09-15T12:00:00-03:00'::timestamptz at time zone 'America/Fortaleza', 'IYYY-"W"IW'), '2026-W38', 'Tuesday uses the same week');
@@ -21,7 +21,7 @@ select is(to_char('2027-01-01T12:00:00-03:00'::timestamptz at time zone 'America
 select throws_ok($$select public.submit_weekly_feedback((select id from public.patients where email = 'feedback-expired@example.test'), '{}', '[]', to_char(now() at time zone 'America/Fortaleza', 'IYYY-"W"IW'), false)$$, 'P0001', 'ACTIVE_PLAN_REQUIRED', 'database blocks expired plan even for server calls');
 select throws_ok($$select public.submit_weekly_feedback((select id from public.patients where email = 'feedback-patient-one@example.test'), '{}', '[]', '2000-W01', false)$$, 'P0001', 'CYCLE_CHANGED', 'caller cannot forge the cycle');
 
-select lives_ok($$select public.submit_weekly_feedback(id, '{"fastingWeight":75.5}', '[]', to_char(now() at time zone 'America/Fortaleza', 'IYYY-"W"IW'), false) from public.patients where email in ('feedback-patient-one@example.test', 'feedback-patient-two@example.test')$$, 'first submissions create feedbacks transactionally');
+select lives_ok($$select public.submit_weekly_feedback(id, '{"fastingWeight":75.5}', '[]', to_char(now() at time zone 'America/Fortaleza', 'IYYY-"W"IW'), false) from public.patients where email in ('feedback-patient-one@example.test', 'feedback-patient-two@example.test')$$, 'first submissions allow patients with an optional pending intake');
 select is((select count(*)::int from public.weekly_review_tasks where status = 'recebido'), 2, 'submissions create received review tasks');
 select is((select count(*)::int from public.engagement_events where event_type = 'feedback_submitted'), 2, 'submissions create engagement events');
 select throws_ok($$select public.submit_weekly_feedback((select id from public.patients where email = 'feedback-patient-one@example.test'), '{"fastingWeight":74}', '[]', to_char(now() at time zone 'America/Fortaleza', 'IYYY-"W"IW'), false)$$, 'P0001', 'FEEDBACK_EXISTS', 'duplicate submission requires confirmation');

@@ -24,7 +24,7 @@ export default async function PatientProfilePage() {
   // Fetch anamnese data for goal, weight, height
   const { data: anamnese } = await admin
     .from('anamneses')
-    .select('data')
+    .select('data, completed_at')
     .eq('patient_id', patient.id)
     .maybeSingle()
 
@@ -50,7 +50,8 @@ export default async function PatientProfilePage() {
     currentWeight: typeof anamneseData.currentWeight === 'number' ? anamneseData.currentWeight : undefined,
     usualWeight: typeof anamneseData.usualWeight === 'number' ? anamneseData.usualWeight : undefined,
     height: typeof anamneseData.height === 'number' ? anamneseData.height : undefined,
-    avatarUrl
+    avatarUrl,
+    anamneseCompleted: Boolean(anamnese?.completed_at),
   }
 
   return <PatientProfileManager initialData={initialData} />

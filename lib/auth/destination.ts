@@ -6,5 +6,5 @@ export type Profile = {
 export function destinationFor(profile: Profile | null): string {
   if (!profile) return '/login'
   if (profile.role === 'nutritionist') return '/nutricionista'
-  return profile.anamneseCompletedAt ? '/paciente' : '/anamnese'
+  return '/paciente'
 }
