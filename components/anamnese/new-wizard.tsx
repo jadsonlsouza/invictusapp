@@ -156,8 +156,24 @@ export function AnamneseWizard({ initialData, initialStep }: { initialData: Anam
   })
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans text-slate-800 flex flex-col items-center justify-center">
-      <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden transition-all duration-300">
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800">
+      <header aria-label="Anamnese inicial" className="md:hidden sticky top-0 z-30 border-b border-slate-800 bg-slate-950 px-4 py-3 text-white shadow-lg shadow-slate-950/20">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500 text-slate-950 flex items-center justify-center font-black text-sm">⚔️</div>
+            <div className="min-w-0">
+              <p className="text-[10px] uppercase tracking-[0.18em] font-semibold text-amber-400">Invictus</p>
+              <h1 className="text-sm font-bold truncate">Anamnese inicial</h1>
+            </div>
+          </div>
+          <span className="shrink-0 text-xs font-semibold text-slate-200">Etapa {step} de 10</span>
+        </div>
+        <div className="mt-3 h-1 rounded-full bg-slate-800 overflow-hidden" aria-hidden="true">
+          <div className="h-full rounded-full bg-blue-500 transition-all duration-500" style={{ width: `${Math.round((step / 10) * 100)}%` }} />
+        </div>
+      </header>
+      <div className="p-4 md:p-8 flex flex-col items-center justify-center">
+        <div className="w-full max-w-2xl bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden transition-all duration-300">
         <div className="bg-slate-900 p-6 text-white relative">
           <h1 className="text-xl md:text-2xl font-bold">Anamnese Inicial</h1>
           <p className="text-slate-300 text-sm mt-1">Passo {step} de 10 — {Math.round((step / 10) * 100)}%</p>
@@ -282,6 +298,7 @@ export function AnamneseWizard({ initialData, initialStep }: { initialData: Anam
             </button>
           </div>
         </form>
+      </div>
       </div>
     </div>
   )
