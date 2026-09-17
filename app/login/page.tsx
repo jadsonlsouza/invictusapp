@@ -18,11 +18,27 @@ export default function LoginPage() {
 
     try {
       const form = new FormData(event.currentTarget)
+      const email = String(form.get('email') || '').trim()
+      const password = String(form.get('password') || '')
       const supabase = createClient()
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email: String(form.get('email')),
-        password: String(form.get('password')),
+      let { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
       })
+
+      if (error && error.message?.toLowerCase().includes('email not confirmed')) {
+        const { autoConfirmEmailAction } = await import('./actions')
+        const confirmed = await autoConfirmEmailAction(email)
+        if (confirmed) {
+          const retry = await supabase.auth.signInWithPassword({
+            email,
+            password,
+          })
+          data = retry.data
+          error = retry.error
+        }
+      }
+
       if (error || !data.user) {
         setMessage('Não foi possível entrar. Verifique seus dados.')
         setLoading(false)

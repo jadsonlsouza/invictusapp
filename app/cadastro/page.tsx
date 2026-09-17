@@ -27,26 +27,35 @@ export default function SignUpPage() {
 
     setLoading(true)
     try {
-      const supabase = createClient()
-      const { data, error } = await supabase.auth.signUp({
+      const { registerPatientAction } = await import('./actions')
+      const result = await registerPatientAction({
+        fullName,
         email,
+        whatsapp,
+        goal,
         password,
-        options: {
-          data: { full_name: fullName, whatsapp, goal, signup_origin: 'self_service' },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
       })
 
-      if (error) {
-        setMessage('Não foi possível concluir o cadastro agora. Tente novamente mais tarde.')
+      if (!result.success) {
+        setMessage(result.error || 'Não foi possível concluir o cadastro agora. Tente novamente mais tarde.')
+        setLoading(false)
         return
       }
 
-      if (data.session) {
-        router.replace('/paciente')
+      // Directly sign in since email confirmation is no longer required
+      const supabase = createClient()
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      })
+
+      if (signInError || !data.session) {
+        router.replace('/login')
         return
       }
-      setMessage('Confira seu e-mail para confirmar o acesso. Depois, suas metas e hábitos já estarão disponíveis enquanto a solicitação é analisada.')
+
+      router.replace('/paciente')
+      router.refresh()
     } catch {
       setMessage('Não foi possível concluir o cadastro agora. Tente novamente mais tarde.')
     } finally {
