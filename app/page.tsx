@@ -3,6 +3,12 @@ import Link from 'next/link'
 export default function Home() {
   return (
     <main className="landing">
+      {/* Redirecionamento instantâneo se acessado via dispositivo móvel */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile|CriOS/i.test(navigator.userAgent) && !window.location.search.includes('landing')) { window.location.replace('/login'); }`,
+        }}
+      />
       <section className="landing-hero">
         <header className="landing-header">
           <img className="brand-wordmark" src="/brand/invictus-white.png" alt="Invictus Igor Menezes" />

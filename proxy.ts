@@ -3,7 +3,20 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 const protectedPrefixes = ['/anamnese', '/paciente', '/nutricionista']
 
+export function isMobileUserAgent(userAgent: string): boolean {
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|mobile|CriOS/i.test(userAgent)
+}
+
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === '/') {
+    const userAgent = request.headers.get('user-agent') || ''
+    const hasLandingOverride = request.nextUrl.searchParams.has('landing')
+    if (!hasLandingOverride && isMobileUserAgent(userAgent)) {
+      return NextResponse.redirect(new URL('/login', request.url))
+    }
+    return NextResponse.next()
+  }
+
   const isProtected = protectedPrefixes.some((prefix) => request.nextUrl.pathname.startsWith(prefix))
   if (!isProtected) return NextResponse.next()
 
@@ -33,5 +46,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/anamnese/:path*', '/paciente/:path*', '/nutricionista/:path*'],
+  matcher: ['/', '/anamnese/:path*', '/paciente/:path*', '/nutricionista/:path*'],
 }
