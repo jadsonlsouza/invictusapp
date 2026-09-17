@@ -48,7 +48,7 @@ body { margin: 0; background: var(--surface); color: var(--navy); font-family: A
 .landing-contact a { color: #afd3f7; font-size: .84rem; text-decoration: none; }
 .landing-contact a:hover { color: white; }
 @media (max-width: 640px) { .landing-header { padding-bottom: 1rem; } .landing-intro { padding-top: 4.75rem; } .landing-about { grid-template-columns: 1fr; gap: 1rem; } .landing-about .landing-eyebrow, .landing-about p:last-child { grid-column: auto; grid-row: auto; } .landing-plan-grid { grid-template-columns: 1fr; } .landing-plan-card { min-height: 0; } .landing-plan-card h3 { margin-top: 2rem; } .landing-footer { align-items: start; flex-direction: column; } .landing-contact { text-align: left; } }
-.auth-card .brand-wordmark { width: min(100%, 13rem); margin: 0; }
+.auth-card .brand-wordmark { width: min(100%, 6.5rem); margin: 0; }
 .auth-card h1 { margin: 1.5rem 0; }
 .auth-form { display: grid; gap: .55rem; }
 .auth-form input { border: 1px solid var(--blue-pale); border-radius: .5rem; padding: .75rem; }
