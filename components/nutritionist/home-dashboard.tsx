@@ -3,6 +3,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { 
   Home, 
   Users, 
@@ -47,6 +48,7 @@ export default function NutritionistHome({
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const router = useRouter();
 
   const normalize = (value: string) => value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
@@ -168,7 +170,7 @@ export default function NutritionistHome({
             </div>
             <button 
               type="button"
-              onClick={() => fetch('/auth/logout', { method: 'POST' }).then(() => window.location.href = '/login')}
+              onClick={() => fetch('/auth/logout', { method: 'POST' }).then(() => router.replace('/login'))}
               className="p-2 text-slate-400 hover:text-rose-400 hover:bg-slate-800 rounded-lg transition-colors shrink-0 cursor-pointer"
               title="Sair da conta"
             >

@@ -2,11 +2,13 @@
 
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
 export default function SignUpPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const router = useRouter()
 
   async function signUp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -41,7 +43,7 @@ export default function SignUpPage() {
       }
 
       if (data.session) {
-        window.location.href = '/paciente'
+        router.replace('/paciente')
         return
       }
       setMessage('Confira seu e-mail para confirmar o acesso. Depois, suas metas e hábitos já estarão disponíveis enquanto a solicitação é analisada.')

@@ -40,12 +40,8 @@ export default function LoginPage() {
         anamneseCompletedAt: profile?.anamnese_completed_at ?? null,
       } as Profile : null)
 
-      if (typeof window !== 'undefined') {
-        window.location.href = destination
-      } else {
-        router.replace(destination)
-        router.refresh()
-      }
+      router.replace(destination)
+      router.refresh()
     } catch {
       setMessage('Erro inesperado ao tentar entrar. Tente novamente.')
       setLoading(false)
