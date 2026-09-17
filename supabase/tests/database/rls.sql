@@ -1,5 +1,5 @@
 begin;
-select plan(28);
+select plan(29);
 
 insert into auth.users(id, email, raw_app_meta_data, raw_user_meta_data) values
 ('a0000000-0000-4000-8000-000000000001', 'owner-one@example.test', '{"role":"nutritionist"}', '{}'),
@@ -14,6 +14,7 @@ select public.onboard_patient('a0000000-0000-4000-8000-000000000004', 'a0000000-
 select is((select end_date from public.plans limit 1), '2026-02-28'::date, 'SQL clamps month end consistently with application');
 select is((select count(*)::int from public.anamneses), 2, 'onboarding creates a resumable draft for each patient');
 select is((select count(*)::int from public.access_requests), 1, 'self-service signup creates one pending access request without a clinical patient');
+select is((select whatsapp from public.access_requests where email = 'requesting-patient@example.test'), '85999999997', 'self-service signup normalizes the WhatsApp number');
 select throws_ok($$update public.plans set duration_months = 2$$, 'P0001', 'Plan history is append-only', 'existing plans cannot be rewritten');
 select throws_ok($$delete from public.plans$$, 'P0001', 'Plan history is append-only', 'history cannot be deleted');
 

@@ -40,14 +40,14 @@ begin
 
   if new.raw_user_meta_data ->> 'signup_origin' = 'self_service'
     and coalesce(length(new.raw_user_meta_data ->> 'full_name'), 0) between 2 and 200
-    and coalesce(length(regexp_replace(new.raw_user_meta_data ->> 'whatsapp', '\\D', '', 'g')), 0) between 10 and 15
+    and coalesce(length(regexp_replace(new.raw_user_meta_data ->> 'whatsapp', '[^0-9]', '', 'g')), 0) between 10 and 15
     and new.email is not null then
     insert into public.access_requests(profile_id, full_name, email, whatsapp, goal)
       values (
         new.id,
         new.raw_user_meta_data ->> 'full_name',
         lower(new.email),
-        regexp_replace(new.raw_user_meta_data ->> 'whatsapp', '\\D', '', 'g'),
+        regexp_replace(new.raw_user_meta_data ->> 'whatsapp', '[^0-9]', '', 'g'),
         left(coalesce(new.raw_user_meta_data ->> 'goal', ''), 1000)
       );
   end if;
@@ -99,5 +99,6 @@ $$;
 
 revoke all on function public.approve_access_request(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.reject_access_request(uuid, uuid) from public, anon, authenticated;
+revoke all on function public.handle_new_user() from public, anon, authenticated;
 grant execute on function public.approve_access_request(uuid, uuid) to service_role;
 grant execute on function public.reject_access_request(uuid, uuid) to service_role;
