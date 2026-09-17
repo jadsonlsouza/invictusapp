@@ -73,7 +73,6 @@ export default function LoginPage() {
           <input id="password" name="password" type="password" autoComplete="current-password" required />
           <button type="submit" disabled={loading}>{loading ? 'Entrando...' : 'Entrar'}</button>
         </form>
-        <button type="button" className="secondary-button" onClick={signInWithGoogle}>Continuar com Google</button>
         <p className="auth-switch">Ainda não tem acesso? <Link href="/cadastro">Criar acesso</Link></p>
         {message && <p role="status">{message}</p>}
       </section>
