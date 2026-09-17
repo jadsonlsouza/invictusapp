@@ -11,7 +11,8 @@ import {
   ChevronDown,
   Pill,
   UtensilsCrossed,
-  ArrowLeft
+  ArrowLeft,
+  Flame
 } from 'lucide-react';
 import { 
   Line, BarChart, Bar, AreaChart, Area, 
@@ -25,6 +26,7 @@ import { PatientFeedbackCalendar, type CalendarFeedbackItem } from './patient-fe
 export default function PatientDashboard({ 
   patientName,
   patientInitials,
+  patientId,
   planInfo,
   goal,
   evolutionData,
@@ -41,6 +43,7 @@ export default function PatientDashboard({
 }: {
   patientName: string;
   patientInitials: string;
+  patientId?: string;
   planInfo: string;
   goal?: string;
   evolutionData: any[];
@@ -82,6 +85,15 @@ export default function PatientDashboard({
         </div>
         
         <div className="flex items-center gap-3">
+          {patientId && (
+            <Link
+              href={`/nutricionista/pacientes/${patientId}/habitos`}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 rounded-lg text-xs font-bold transition-colors shadow-2xs"
+            >
+              <Flame size={14} className="text-orange-500" />
+              <span>Diário de Hábitos</span>
+            </Link>
+          )}
           <button className="flex items-center gap-2 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-medium transition-colors">
             <Calendar size={16} />
             {selectedPeriod}
@@ -91,10 +103,19 @@ export default function PatientDashboard({
       </header>
 
       {/* Navegação Rápida entre Seções */}
-      <nav aria-label="Seções do prontuário" className="bg-white border-b border-slate-200 px-6 py-2.5 flex gap-6 text-sm font-semibold text-slate-600">
+      <nav aria-label="Seções do prontuário" className="bg-white border-b border-slate-200 px-6 py-2.5 flex items-center gap-6 text-sm font-semibold text-slate-600">
         <a href="#evolucao" className="hover:text-blue-600 transition-colors">Evolução</a>
         <a href="#registros" className="hover:text-blue-600 transition-colors">Registros e Calendário</a>
         <a href="#fotos" className="hover:text-blue-600 transition-colors">Comparação de Fotos</a>
+        {patientId && (
+          <Link
+            href={`/nutricionista/pacientes/${patientId}/habitos`}
+            className="text-amber-700 hover:text-amber-800 flex items-center gap-1.5 transition-colors font-bold ml-auto"
+          >
+            <Flame size={15} className="text-orange-500" />
+            <span>Controle de Hábitos (Diário Invictus)</span>
+          </Link>
+        )}
       </nav>
 
       <main className="p-6 max-w-7xl mx-auto space-y-8">

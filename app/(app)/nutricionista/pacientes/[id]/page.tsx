@@ -166,6 +166,7 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
   return <PatientDashboard 
     patientName={patient.full_name}
     patientInitials={patient.full_name.substring(0, 2).toUpperCase()}
+    patientId={id}
     planInfo={planInfo}
     goal={goal}
     evolutionData={evolutionData}

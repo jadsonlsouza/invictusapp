@@ -20,7 +20,9 @@ import {
   Clock,
   CalendarDays,
   CalendarRange,
-  LogOut
+  LogOut,
+  Flame,
+  Activity
 } from 'lucide-react';
 import { 
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, Cell
@@ -103,6 +105,14 @@ export default function NutritionistHome({
           >
             <Users size={18} />
             <span>Meus Pacientes</span>
+          </Link>
+
+          <Link 
+            href="/nutricionista/habitos" 
+            className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl transition-all font-medium text-sm text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
+          >
+            <Flame size={18} className="text-orange-500" />
+            <span>Controle de Hábitos</span>
           </Link>
           
           <Link 

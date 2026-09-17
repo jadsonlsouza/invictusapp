@@ -22,6 +22,7 @@ import {
   SleepRecord,
   checkInvictusDay,
 } from './calculations'
+import { currentPlan, recordPlanStatus } from '@/lib/insights/patients'
 
 export interface UserGoal {
   id: string
@@ -818,4 +819,433 @@ function getWeekNumber(date: Date): number {
   d.setUTCDate(d.getUTCDate() + 4 - dayNum)
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1))
   return Math.ceil(((d.getTime() - yearStart.getTime()) / 86400000 + 1) / 7)
+}
+
+export interface PatientHabitSummary {
+  profileId: string
+  patientId?: string
+  fullName: string
+  email: string
+  whatsapp?: string
+  consultancyStatus: 'active' | 'expiring' | 'expired' | 'scheduled' | 'free'
+  consultancyStatusLabel: string
+  planInfo?: string
+  level: number
+  levelName: string
+  xp: number
+  streak: number
+  invictusDays: number
+  hasGoals: boolean
+  lastActivityDate?: string
+}
+
+/**
+ * Retorna o resumo de hábitos de todos os pacientes cadastrados para o painel do nutricionista.
+ * Funciona de forma universal (com ou sem consultoria).
+ */
+export async function getAllPatientsHabitSummaries(
+  supabase: SupabaseClient
+): Promise<PatientHabitSummary[]> {
+  const { data: profiles, error: profError } = await supabase
+    .from('profiles')
+    .select('id, full_name, created_at')
+    .eq('role', 'patient')
+    .order('full_name')
+
+  if (profError || !profiles) return []
+
+  const profileIds = profiles.map(p => p.id)
+  if (profileIds.length === 0) return []
+
+  const [patientsRes, accessReqsRes, goalVersionsRes, allDailyLogsRes, xpEventsRes] = await Promise.all([
+    supabase
+      .from('patients')
+      .select('id, profile_id, full_name, email, whatsapp, plans(id, start_date, end_date, duration_months)')
+      .in('profile_id', profileIds),
+    supabase
+      .from('access_requests')
+      .select('profile_id, email, whatsapp')
+      .in('profile_id', profileIds),
+    supabase
+      .from('goal_versions')
+      .select('user_id')
+      .in('user_id', profileIds),
+    supabase
+      .from('daily_logs')
+      .select('user_id, date, is_invictus_day, daily_score')
+      .in('user_id', profileIds)
+      .order('date', { ascending: false }),
+    supabase
+      .from('xp_events')
+      .select('user_id, amount')
+      .in('user_id', profileIds),
+  ])
+
+  const patientMap = new Map((patientsRes.data || []).map(p => [p.profile_id, p]))
+  const accessMap = new Map((accessReqsRes.data || []).map(r => [r.profile_id, r]))
+  const goalsSet = new Set((goalVersionsRes.data || []).map(g => g.user_id))
+
+  const logsByUser = new Map<string, Array<{ date: string; is_invictus_day: boolean; daily_score: number | null }>>()
+  for (const log of (allDailyLogsRes.data || [])) {
+    let list = logsByUser.get(log.user_id)
+    if (!list) {
+      list = []
+      logsByUser.set(log.user_id, list)
+    }
+    list.push(log)
+  }
+
+  const xpByUser = new Map<string, number>()
+  for (const evt of (xpEventsRes.data || [])) {
+    xpByUser.set(evt.user_id, (xpByUser.get(evt.user_id) || 0) + (evt.amount || 0))
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+
+  return profiles.map(profile => {
+    const patient = patientMap.get(profile.id)
+    const access = accessMap.get(profile.id)
+    const userLogs = logsByUser.get(profile.id) || []
+    const totalXp = xpByUser.get(profile.id) || 0
+
+    const levelInfo = calculateLevelFromXp(totalXp)
+    const invictusDays = userLogs.filter(l => l.is_invictus_day).length
+    const streak = calculateStreak(userLogs.map(l => l.date))
+    const lastActivityDate = userLogs[0]?.date
+
+    let consultancyStatus: 'active' | 'expiring' | 'expired' | 'scheduled' | 'free' = 'free'
+    let consultancyStatusLabel = 'Acesso Livre'
+    let planInfo: string | undefined = undefined
+
+    if (patient && Array.isArray(patient.plans) && patient.plans.length > 0) {
+      const curPlan = currentPlan(patient.plans as any, today)
+      if (curPlan) {
+        const pStatus = recordPlanStatus(curPlan, today)
+        if (pStatus === 'active') {
+          consultancyStatus = 'active'
+          consultancyStatusLabel = 'Consultoria Ativa'
+        } else if (pStatus === 'expiring') {
+          consultancyStatus = 'expiring'
+          consultancyStatusLabel = 'Próximo do Vencimento'
+        } else if (pStatus === 'expired') {
+          consultancyStatus = 'expired'
+          consultancyStatusLabel = 'Plano Expirado'
+        } else if (pStatus === 'scheduled') {
+          consultancyStatus = 'scheduled'
+          consultancyStatusLabel = 'Agendado'
+        }
+        planInfo = `Vence em ${curPlan.end_date}`
+      }
+    }
+
+    const fullName = patient?.full_name || profile.full_name || 'Paciente'
+    const email = patient?.email || access?.email || ''
+    const whatsapp = patient?.whatsapp || access?.whatsapp || undefined
+
+    return {
+      profileId: profile.id,
+      patientId: patient?.id,
+      fullName,
+      email,
+      whatsapp,
+      consultancyStatus,
+      consultancyStatusLabel,
+      planInfo,
+      level: levelInfo.level,
+      levelName: levelInfo.title || `Nível ${levelInfo.level}`,
+      xp: totalXp,
+      streak,
+      invictusDays,
+      hasGoals: goalsSet.has(profile.id),
+      lastActivityDate,
+    }
+  })
+}
+
+export interface PatientFullHabitReport {
+  patientInfo: {
+    profileId: string
+    patientId?: string
+    fullName: string
+    email: string
+    whatsapp?: string
+    consultancyStatus: 'active' | 'expiring' | 'expired' | 'scheduled' | 'free'
+    consultancyStatusLabel: string
+    planInfo?: string
+  }
+  goals: UserGoal | null
+  progress: {
+    streak: number
+    levelInfo: any
+    totalXp: number
+    totalInvictusDays: number
+    totalFinalizedDays: number
+    consistency14: {
+      invictusCount: number
+      totalDays: number
+      label: string
+      percent?: number
+    }
+  }
+  mealDefinitions: MealDef[]
+  workoutSchedule: any[]
+  cardioSchedule: any[]
+  weeklySummaries: {
+    weeks: any[]
+    generalPeriodAverage: any
+  }
+  achievements: Array<{
+    id: string
+    code: string
+    name: string
+    description: string
+    icon: string
+    xp_reward: number
+    is_unlocked: boolean
+    earned_at: string | null
+  }>
+  weeklyMissions: any[]
+  recentLogs: Array<{
+    id: string
+    date: string
+    finalized_at: string | null
+    daily_score: number | null
+    daily_xp: number
+    is_invictus_day: boolean
+    meals: Array<{
+      id: string
+      name: string
+      status: string
+      notes?: string | null
+    }>
+    workout: {
+      status: string | null
+      duration_minutes: number | null
+      notes?: string | null
+    } | null
+    cardio: {
+      performed: boolean
+      duration_minutes: number | null
+      notes?: string | null
+    } | null
+    water_amount: number
+    sleep: {
+      sleep_minutes: number | null
+      notes?: string | null
+    } | null
+  }>
+}
+
+/**
+ * Retorna o relatório completo de hábitos de um paciente específico (por patientId ou profileId).
+ */
+export async function getPatientFullHabitReport(
+  supabase: SupabaseClient,
+  identifier: string
+): Promise<PatientFullHabitReport | null> {
+  let profileId = identifier
+  let patientId: string | undefined = undefined
+  let fullName = 'Paciente'
+  let email = ''
+  let whatsapp: string | undefined = undefined
+  let plans: any[] = []
+
+  // Tenta por patients.id
+  const { data: patientByPatId } = await supabase
+    .from('patients')
+    .select('id, profile_id, full_name, email, whatsapp, plans(id, start_date, end_date, duration_months)')
+    .eq('id', identifier)
+    .maybeSingle()
+
+  if (patientByPatId) {
+    patientId = patientByPatId.id
+    profileId = patientByPatId.profile_id
+    fullName = patientByPatId.full_name
+    email = patientByPatId.email
+    whatsapp = patientByPatId.whatsapp
+    plans = (patientByPatId.plans as any[]) || []
+  } else {
+    // Tenta por profiles.id
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .eq('id', identifier)
+      .maybeSingle()
+
+    if (!profile) return null
+
+    profileId = profile.id
+    fullName = profile.full_name || 'Paciente'
+
+    const { data: patientByProfId } = await supabase
+      .from('patients')
+      .select('id, full_name, email, whatsapp, plans(id, start_date, end_date, duration_months)')
+      .eq('profile_id', profileId)
+      .maybeSingle()
+
+    if (patientByProfId) {
+      patientId = patientByProfId.id
+      fullName = patientByProfId.full_name || fullName
+      email = patientByProfId.email
+      whatsapp = patientByProfId.whatsapp
+      plans = (patientByProfId.plans as any[]) || []
+    } else {
+      const { data: access } = await supabase
+        .from('access_requests')
+        .select('email, whatsapp')
+        .eq('profile_id', profileId)
+        .maybeSingle()
+
+      if (access) {
+        email = access.email || ''
+        whatsapp = access.whatsapp || undefined
+      }
+    }
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+  let consultancyStatus: 'active' | 'expiring' | 'expired' | 'scheduled' | 'free' = 'free'
+  let consultancyStatusLabel = 'Acesso Livre ao Diário'
+  let planInfo: string | undefined = undefined
+
+  if (plans.length > 0) {
+    const curPlan = currentPlan(plans, today)
+    if (curPlan) {
+      const pStatus = recordPlanStatus(curPlan, today)
+      if (pStatus === 'active') {
+        consultancyStatus = 'active'
+        consultancyStatusLabel = 'Consultoria Ativa'
+      } else if (pStatus === 'expiring') {
+        consultancyStatus = 'expiring'
+        consultancyStatusLabel = 'Próximo do Vencimento'
+      } else if (pStatus === 'expired') {
+        consultancyStatus = 'expired'
+        consultancyStatusLabel = 'Plano Expirado'
+      } else if (pStatus === 'scheduled') {
+        consultancyStatus = 'scheduled'
+        consultancyStatusLabel = 'Agendado'
+      }
+      planInfo = `Vencimento: ${curPlan.end_date}`
+    }
+  }
+
+  const bounds = getWeekCycleBounds(today, 2)
+  const [
+    goals,
+    progress,
+    weeklySummaries,
+    mealDefsRes,
+    workoutSchedRes,
+    cardioSchedRes,
+    achCatalogRes,
+    userAchRes,
+    missionsRes,
+    dailyLogsRes
+  ] = await Promise.all([
+    getUserGoals(supabase, profileId),
+    getUserProgress(supabase, profileId),
+    getWeeklySummaries(supabase, profileId, 12),
+    supabase.from('meal_definitions').select('*').eq('user_id', profileId).order('display_order'),
+    supabase.from('workout_schedule').select('*').eq('user_id', profileId),
+    supabase.from('cardio_schedule').select('*').eq('user_id', profileId),
+    supabase.from('achievements').select('*').order('xp_reward', { ascending: true }),
+    supabase.from('user_achievements').select('achievement_id, earned_at').eq('user_id', profileId),
+    supabase.from('weekly_missions').select('*').eq('user_id', profileId).eq('week_start_date', bounds.startStr),
+    supabase
+      .from('daily_logs')
+      .select(`
+        id,
+        date,
+        finalized_at,
+        daily_score,
+        daily_xp,
+        is_invictus_day,
+        meal_logs(id, meal_definition_id, status, notes, meal_definitions(name)),
+        workout_logs(id, status, duration_minutes, notes),
+        cardio_logs(id, performed, duration_minutes, notes),
+        water_logs(id, amount_ml),
+        sleep_logs(id, sleep_minutes, notes)
+      `)
+      .eq('user_id', profileId)
+      .order('date', { ascending: false })
+      .limit(90)
+  ])
+
+  const earnedMap = new Map((userAchRes.data || []).map((ua: any) => [ua.achievement_id, ua.earned_at]))
+  const achievements = (achCatalogRes.data || []).map((ach: any) => ({
+    id: ach.id,
+    code: ach.code,
+    name: ach.name,
+    description: ach.description,
+    icon: ach.icon,
+    xp_reward: ach.xp_reward,
+    is_unlocked: earnedMap.has(ach.id),
+    earned_at: earnedMap.get(ach.id) || null,
+  }))
+
+  const recentLogs = (dailyLogsRes.data || []).map((l: any) => {
+    const workout = Array.isArray(l.workout_logs) ? l.workout_logs[0] : l.workout_logs
+    const cardio = Array.isArray(l.cardio_logs) ? l.cardio_logs[0] : l.cardio_logs
+    const sleep = Array.isArray(l.sleep_logs) ? l.sleep_logs[0] : l.sleep_logs
+    const waters = Array.isArray(l.water_logs) ? l.water_logs : []
+    const waterSum = waters.reduce((acc: number, curr: any) => acc + (curr?.amount_ml || 0), 0)
+    const mealLogs = Array.isArray(l.meal_logs) ? l.meal_logs : []
+
+    const meals = mealLogs.map((m: any) => {
+      const def = Array.isArray(m.meal_definitions) ? m.meal_definitions[0] : m.meal_definitions
+      return {
+        id: m.id,
+        name: def?.name || 'Refeição',
+        status: m.status,
+        notes: m.notes,
+      }
+    })
+
+    return {
+      id: l.id,
+      date: l.date,
+      finalized_at: l.finalized_at,
+      daily_score: l.daily_score,
+      daily_xp: l.daily_xp,
+      is_invictus_day: l.is_invictus_day,
+      meals,
+      workout: workout ? {
+        status: workout.status,
+        duration_minutes: workout.duration_minutes,
+        notes: workout.notes,
+      } : null,
+      cardio: cardio ? {
+        performed: !!cardio.performed,
+        duration_minutes: cardio.duration_minutes,
+        notes: cardio.notes,
+      } : null,
+      water_amount: waterSum,
+      sleep: sleep ? {
+        sleep_minutes: sleep.sleep_minutes,
+        notes: sleep.notes,
+      } : null,
+    }
+  })
+
+  return {
+    patientInfo: {
+      profileId,
+      patientId,
+      fullName,
+      email,
+      whatsapp,
+      consultancyStatus,
+      consultancyStatusLabel,
+      planInfo,
+    },
+    goals,
+    progress,
+    mealDefinitions: mealDefsRes.data || [],
+    workoutSchedule: workoutSchedRes.data || [],
+    cardioSchedule: cardioSchedRes.data || [],
+    weeklySummaries,
+    achievements,
+    weeklyMissions: missionsRes.data || [],
+    recentLogs,
+  }
 }
