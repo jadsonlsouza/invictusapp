@@ -3,8 +3,6 @@
 import { FormEvent, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { createClient } from '@/lib/supabase/client'
-
 export default function SignUpPage() {
   const [message, setMessage] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -42,20 +40,7 @@ export default function SignUpPage() {
         return
       }
 
-      // Directly sign in since email confirmation is no longer required
-      const supabase = createClient()
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      })
-
-      if (signInError || !data.session) {
-        router.replace('/login')
-        return
-      }
-
-      router.replace('/paciente')
-      router.refresh()
+      router.replace('/cadastro/sucesso')
     } catch {
       setMessage('Não foi possível concluir o cadastro agora. Tente novamente mais tarde.')
     } finally {
