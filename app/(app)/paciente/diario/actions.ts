@@ -17,6 +17,14 @@ async function getAuthenticatedUser() {
   return { supabase, user }
 }
 
+function revalidateDiary() {
+  // Every diary change affects the dashboards preloaded by the navigation.
+  revalidatePath('/paciente')
+  revalidatePath('/paciente/historico')
+  revalidatePath('/paciente/analise')
+  revalidatePath('/paciente/jornada')
+}
+
 export async function saveDailyPillarsAction(dateStr: string, payload: {
   meals?: { meal_definition_id: string; status: string; notes?: string }[]
   workout?: { status: string; duration_minutes?: number | null; intensity?: string; muscle_groups?: string[]; notes?: string }
@@ -25,40 +33,35 @@ export async function saveDailyPillarsAction(dateStr: string, payload: {
 }) {
   const { supabase, user } = await getAuthenticatedUser()
   await saveDailyPillars(supabase, user.id, dateStr, payload)
-  revalidatePath('/paciente')
-  revalidatePath('/paciente/historico')
+  revalidateDiary()
   return { success: true }
 }
 
 export async function quickAddWaterAction(dateStr: string, amountMl: number) {
   const { supabase, user } = await getAuthenticatedUser()
   await quickAddWater(supabase, user.id, dateStr, amountMl)
-  revalidatePath('/paciente')
+  revalidateDiary()
   return { success: true }
 }
 
 export async function undoLastWaterAction(dateStr: string) {
   const { supabase, user } = await getAuthenticatedUser()
   await undoLastWater(supabase, user.id, dateStr)
-  revalidatePath('/paciente')
+  revalidateDiary()
   return { success: true }
 }
 
 export async function finalizeDayAction(dateStr: string) {
   const { supabase, user } = await getAuthenticatedUser()
   const result = await finalizeDay(supabase, user.id, dateStr)
-  revalidatePath('/paciente')
-  revalidatePath('/paciente/historico')
-  revalidatePath('/paciente/analise')
-  revalidatePath('/paciente/jornada')
+  revalidateDiary()
   return { success: true, ...result }
 }
 
 export async function reopenDayAction(dateStr: string) {
   const { supabase, user } = await getAuthenticatedUser()
   await reopenDay(supabase, user.id, dateStr)
-  revalidatePath('/paciente')
-  revalidatePath('/paciente/historico')
+  revalidateDiary()
   return { success: true }
 }
 
@@ -166,7 +169,7 @@ export async function saveGoalsAction(payload: {
     }
   }
 
-  revalidatePath('/paciente')
+  revalidateDiary()
   revalidatePath('/paciente/metas')
   return { success: true }
 }

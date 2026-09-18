@@ -1,23 +1,19 @@
 import { requireClinicalUser } from '@/lib/auth/clinical'
-import { createClient } from '@/lib/supabase/server'
-import { getDailyData, getUserGoals } from '@/lib/diario/service'
+import { getDailyData } from '@/lib/diario/service'
 import { getWeekCycleBounds } from '@/lib/diario/calculations'
 import { HojeDashboard } from '@/components/diario/hoje-dashboard'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PatientHomePage() {
-  const { user } = await requireClinicalUser('patient')
-  const supabase = await createClient()
+  const { user, supabase } = await requireClinicalUser('patient')
 
   // Data atual em formato YYYY-MM-DD
   const today = new Date()
   const dateStr = today.toISOString().slice(0, 10)
 
-  const [dailyData, goals] = await Promise.all([
-    getDailyData(supabase, user.id, dateStr),
-    getUserGoals(supabase, user.id),
-  ])
+  const dailyData = await getDailyData(supabase, user.id, dateStr)
+  const goals = dailyData.goals
 
   // Formatação de data em português
   const formattedDate = new Intl.DateTimeFormat('pt-BR', {

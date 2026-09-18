@@ -1,4 +1,5 @@
 import { createServerClient } from '@supabase/ssr'
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Profile } from '@/lib/auth/destination'
@@ -11,7 +12,7 @@ function environment() {
   return { url, key }
 }
 
-export async function createClient() {
+export const createClient = cache(async function createClient() {
   const config = environment()
   if (!config) throw new Error('Supabase environment variables are not configured.')
 
@@ -30,20 +31,29 @@ export async function createClient() {
       },
     },
   })
-}
+})
+
+// React cache only shares these reads within one server render. Each request
+// verifies its own cookies/user and reads the current role from the database.
+export const getAuthContext = cache(async () => {
+  const supabase = await createClient()
+  const { data: { user }, error } = await supabase.auth.getUser()
+  if (error || !user) return { supabase, user: null, profile: null }
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('role, anamnese_completed_at, full_name, timezone, week_start_day')
+    .eq('id', user.id)
+    .maybeSingle()
+
+  return { supabase, user, profile: profileError ? null : profile }
+})
 
 export async function requireProfile(): Promise<Profile> {
   if (!environment()) redirect('/login')
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { user, profile } = await getAuthContext()
   if (!user) redirect('/login')
-
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('role, anamnese_completed_at')
-    .eq('id', user.id)
-    .maybeSingle()
 
   if (!profile || (profile.role !== 'patient' && profile.role !== 'nutritionist')) {
     redirect('/login')

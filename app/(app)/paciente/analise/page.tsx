@@ -1,16 +1,15 @@
 import { requireClinicalUser } from '@/lib/auth/clinical'
-import { createClient } from '@/lib/supabase/server'
-import { getUserGoals, getWeeklySummaries } from '@/lib/diario/service'
+import { getWeeklySummaries } from '@/lib/diario/service'
+import { getPatientGoals } from '@/lib/diario/queries'
 import { AnaliseDashboard } from '@/components/diario/analise-dashboard'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PacienteAnalisePage() {
-  const { user } = await requireClinicalUser('patient')
-  const supabase = await createClient()
+  const { user, supabase } = await requireClinicalUser('patient')
 
   const [goals, summaries] = await Promise.all([
-    getUserGoals(supabase, user.id),
+    getPatientGoals(supabase, user.id),
     getWeeklySummaries(supabase, user.id, 12),
   ])
 

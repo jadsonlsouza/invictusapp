@@ -15,6 +15,13 @@ import {
   Sparkles,
 } from 'lucide-react'
 import clsx from 'clsx'
+import { NavigationPending } from './navigation-pending'
+
+// Preload read-only dashboards in full. Hoje and Metas retain the default
+// loading-shell prefetch because their meal setup currently runs on first visit.
+function dashboardPrefetch(href: string) {
+  return ['/paciente/historico', '/paciente/analise', '/paciente/jornada'].includes(href) ? true : null
+}
 
 interface PatientNavProps {
   patientName: string
@@ -97,13 +104,16 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={dashboardPrefetch(item.href)}
+                aria-current={isActive ? 'page' : undefined}
                 className={clsx(
-                  'flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-200',
+                  'relative flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors duration-150',
                   isActive
                     ? 'bg-amber-500 text-slate-950 font-bold shadow-md shadow-amber-500/20'
                     : 'text-slate-300 hover:text-white hover:bg-slate-800/60'
                 )}
               >
+                <NavigationPending />
                 <Icon size={18} className={clsx(isActive ? 'text-slate-950' : 'text-slate-400')} />
                 <span>{item.label}</span>
                 {item.href === '/paciente/metas' && !hasGoals && (
@@ -122,13 +132,15 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
                   className={clsx(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-all duration-200',
+                    'relative flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors duration-150',
                     isActive
                       ? 'bg-slate-800 text-white font-semibold'
                       : 'text-slate-400 hover:text-white hover:bg-slate-800/40'
                   )}
                 >
+                  <NavigationPending />
                   <Icon size={18} />
                   <span>{item.label}</span>
                 </Link>
@@ -175,22 +187,28 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
           )}
           <Link
             href="/paciente/metas"
+            aria-current={pathname === '/paciente/metas' ? 'page' : undefined}
+            aria-label="Metas"
             className={clsx(
-              'p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors',
+              'relative p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors',
               pathname === '/paciente/metas' && 'bg-slate-800 text-amber-400'
             )}
             title="Metas"
           >
+            <NavigationPending />
             <Target size={18} />
           </Link>
           <Link
             href="/paciente/perfil"
+            aria-current={pathname === '/paciente/perfil' ? 'page' : undefined}
+            aria-label="Meu Perfil"
             className={clsx(
-              'p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors',
+              'relative p-2 rounded-xl text-slate-300 hover:text-white hover:bg-slate-800 transition-colors',
               pathname === '/paciente/perfil' && 'bg-slate-800 text-amber-400'
             )}
             title="Meu Perfil"
           >
+            <NavigationPending />
             <User size={18} />
           </Link>
         </div>
@@ -206,13 +224,16 @@ export function PatientNav({ patientName, levelInfo, streak, hasGoals }: Patient
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={dashboardPrefetch(item.href)}
+                aria-current={isActive ? 'page' : undefined}
                 className={clsx(
-                  'flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all',
+                  'relative flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-colors duration-150',
                   isActive
                     ? 'text-amber-400 font-bold bg-amber-500/10'
                     : 'text-slate-400 hover:text-slate-200'
                 )}
               >
+                <NavigationPending />
                 <Icon size={19} className={clsx(isActive ? 'text-amber-400 stroke-[2.5]' : 'text-slate-400')} />
                 <span className="text-[10px] mt-1">{item.label}</span>
               </Link>

@@ -4,7 +4,7 @@
  *    → serves instantly from cache, then updates in background
  *  - Everything else (API, Supabase, auth): network-only (never cached)
  */
-const CACHE = 'invictus-shell-v2'
+const CACHE = 'invictus-shell-v3'
 
 // Cache the offline fallback on install
 self.addEventListener('install', event => {

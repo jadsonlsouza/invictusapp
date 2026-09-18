@@ -1,16 +1,14 @@
 import { requireClinicalUser } from '@/lib/auth/clinical'
-import { createClient } from '@/lib/supabase/server'
-import { getUserGoals } from '@/lib/diario/service'
+import { getPatientGoals } from '@/lib/diario/queries'
 import { HistoricoView } from '@/components/diario/historico-view'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PacienteHistoricoPage() {
-  const { user } = await requireClinicalUser('patient')
-  const supabase = await createClient()
+  const { user, supabase } = await requireClinicalUser('patient')
 
   const [goals, dailyLogsRes] = await Promise.all([
-    getUserGoals(supabase, user.id),
+    getPatientGoals(supabase, user.id),
     supabase
       .from('daily_logs')
       .select(`

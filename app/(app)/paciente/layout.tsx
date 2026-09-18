@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 import { destinationFor } from '@/lib/auth/destination'
-import { requireProfile, createClient } from '@/lib/supabase/server'
-import { getUserProgress, getUserGoals } from '@/lib/diario/service'
+import { requireProfile, getAuthContext } from '@/lib/supabase/server'
+import { getPatientProgress, getPatientGoals } from '@/lib/diario/queries'
 import { PatientNav } from '@/components/diario/patient-nav'
 
 export const dynamic = 'force-dynamic'
@@ -10,17 +10,15 @@ export default async function PatientLayout({ children }: Readonly<{ children: R
   const profile = await requireProfile()
   if (destinationFor(profile) !== '/paciente') redirect(destinationFor(profile))
 
-  const supabase = await createClient()
-  const { data: { user } } = await supabase.auth.getUser()
+  const { supabase, user, profile: userProfile } = await getAuthContext()
   if (!user) redirect('/login')
 
-  const [progress, goals, userProfile] = await Promise.all([
-    getUserProgress(supabase, user.id),
-    getUserGoals(supabase, user.id),
-    supabase.from('profiles').select('full_name').eq('id', user.id).maybeSingle(),
+  const [progress, goals] = await Promise.all([
+    getPatientProgress(supabase, user.id),
+    getPatientGoals(supabase, user.id),
   ])
 
-  const patientName = userProfile.data?.full_name || user.email?.split('@')[0] || 'Guerreiro'
+  const patientName = userProfile?.full_name || user.email?.split('@')[0] || 'Guerreiro'
   const hasGoals = !!goals
 
   return (

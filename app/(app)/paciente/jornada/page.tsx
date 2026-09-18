@@ -1,21 +1,19 @@
 import { requireClinicalUser } from '@/lib/auth/clinical'
-import { createClient } from '@/lib/supabase/server'
-import { getUserProgress, getUserGoals } from '@/lib/diario/service'
+import { getPatientProgress, getPatientGoals } from '@/lib/diario/queries'
 import { getWeekCycleBounds } from '@/lib/diario/calculations'
 import { JornadaDashboard } from '@/components/diario/jornada-dashboard'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PacienteJornadaPage() {
-  const { user } = await requireClinicalUser('patient')
-  const supabase = await createClient()
+  const { user, supabase } = await requireClinicalUser('patient')
 
   const todayStr = new Date().toISOString().slice(0, 10)
   const bounds = getWeekCycleBounds(todayStr, 2)
 
   const [progress, goals, achCatalogRes, userAchRes, weeklyMissionsRes] = await Promise.all([
-    getUserProgress(supabase, user.id),
-    getUserGoals(supabase, user.id),
+    getPatientProgress(supabase, user.id),
+    getPatientGoals(supabase, user.id),
     supabase.from('achievements').select('*').order('xp_reward', { ascending: true }),
     supabase.from('user_achievements').select('achievement_id, earned_at').eq('user_id', user.id),
     supabase.from('weekly_missions').select('*').eq('user_id', user.id).eq('week_start_date', bounds.startStr),

@@ -135,17 +135,18 @@ export async function getSchedules(supabase: SupabaseClient, userId: string) {
  * Carrega os dados diários do paciente para uma data específica
  */
 export async function getDailyData(supabase: SupabaseClient, userId: string, dateStr: string) {
-  const mealsDef = await getMealDefinitions(supabase, userId)
-  const goals = await getUserGoals(supabase, userId)
-  const schedules = await getSchedules(supabase, userId)
-
-  // Obtém o log do dia
-  const { data: dailyLog } = await supabase
-    .from('daily_logs')
-    .select('*')
-    .eq('user_id', userId)
-    .eq('date', dateStr)
-    .maybeSingle()
+  const [mealsDef, goals, schedules, dailyLogResult] = await Promise.all([
+    getMealDefinitions(supabase, userId),
+    getUserGoals(supabase, userId),
+    getSchedules(supabase, userId),
+    supabase
+      .from('daily_logs')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('date', dateStr)
+      .maybeSingle(),
+  ])
+  const dailyLog = dailyLogResult.data
 
   let mealLogs: any[] = []
   let workoutLog: any = null
@@ -702,78 +703,67 @@ export async function evaluateWeeklyMissions(supabase: SupabaseClient, userId: s
 /**
  * Consolidação semanal analítica
  */
+type NestedRows<T> = T | T[] | null
+
+interface WeeklyDiaryLog {
+  id: string
+  date: string
+  is_invictus_day: boolean
+  meal_logs: MealRecord[] | null
+  workout_logs: NestedRows<WorkoutRecord>
+  cardio_logs: NestedRows<CardioRecord>
+  water_logs: { amount_ml: number }[] | null
+  sleep_logs: NestedRows<SleepRecord>
+}
+
+function nestedRows<T>(value: NestedRows<T> | undefined): T[] {
+  return Array.isArray(value) ? value : value ? [value] : []
+}
+
 export async function getWeeklySummaries(supabase: SupabaseClient, userId: string, weeksCount = 8) {
-  // Carrega todas as semanas a partir de hoje retrocedendo
   const today = new Date()
   const summaries: any[] = []
-
+  const weekBounds: ReturnType<typeof getWeekCycleBounds>[] = []
   for (let i = 0; i < weeksCount; i++) {
     const targetDate = new Date(today)
     targetDate.setDate(targetDate.getDate() - i * 7)
+    weekBounds.push(getWeekCycleBounds(targetDate, 2))
+  }
 
-    const bounds = getWeekCycleBounds(targetDate, 2)
-    const weekNumber = getWeekNumber(bounds.start)
-
+  // Fetch the bounded period once, including its details. Embedding children
+  // keeps the row limit on days instead of truncating a flat list of water logs.
+  let periodLogs: WeeklyDiaryLog[] = []
+  if (weekBounds.length > 0) {
     const { data: dailyLogs } = await supabase
       .from('daily_logs')
-      .select('*')
+      .select(`
+        id, date, is_invictus_day,
+        meal_logs(status),
+        workout_logs(status, duration_minutes),
+        cardio_logs(performed, duration_minutes),
+        water_logs(amount_ml),
+        sleep_logs(sleep_minutes)
+      `)
       .eq('user_id', userId)
-      .gte('date', bounds.startStr)
-      .lte('date', bounds.endStr)
+      .gte('date', weekBounds[weekBounds.length - 1].startStr)
+      .lte('date', weekBounds[0].endStr)
+    periodLogs = (dailyLogs || []) as unknown as WeeklyDiaryLog[]
+  }
 
-    const logs = dailyLogs || []
-    const logIds = logs.map(l => l.id)
-
-    let foodComplianceAvg: number | null = null
-    let trainingDays = 0
-    let trainingAvgDuration: number | null = null
-    let cardioDays = 0
-    let cardioAvgDuration: number | null = null
-    let waterAvgMl: number | null = null
-    let sleepAvgMinutes: number | null = null
-    let invictusDaysCount = logs.filter(l => l.is_invictus_day).length
-
-    if (logIds.length > 0) {
-      const [meals, workouts, cardios, waters, sleeps] = await Promise.all([
-        supabase.from('meal_logs').select('*').in('daily_log_id', logIds),
-        supabase.from('workout_logs').select('*').in('daily_log_id', logIds),
-        supabase.from('cardio_logs').select('*').in('daily_log_id', logIds),
-        supabase.from('water_logs').select('*').in('daily_log_id', logIds),
-        supabase.from('sleep_logs').select('*').in('daily_log_id', logIds),
-      ])
-
-      // Alimentação diária média
-      const dailyMeals: Record<string, MealRecord[]> = {}
-      for (const m of meals.data || []) {
-        if (!dailyMeals[m.daily_log_id]) dailyMeals[m.daily_log_id] = []
-        dailyMeals[m.daily_log_id].push({ status: m.status })
-      }
-      const foodDailyVals = Object.values(dailyMeals)
-        .map(calculateFoodCompliance)
-        .filter((val): val is number => val !== null)
-      foodComplianceAvg = foodDailyVals.length > 0 ? Number((foodDailyVals.reduce((a, b) => a + b, 0) / foodDailyVals.length).toFixed(1)) : null
-
-      // Treinos
-      const workoutMetrics = calculateWorkoutMetrics(workouts.data as any || [])
-      trainingDays = workoutMetrics.trainingDays
-      trainingAvgDuration = workoutMetrics.averageDuration
-
-      // Cardio
-      const cardioMetrics = calculateCardioMetrics(cardios.data as any || [])
-      cardioDays = cardioMetrics.activeDays
-      cardioAvgDuration = cardioMetrics.averageDuration
-
-      // Água: agrupa diário e filtra > 0
-      const waterDailyTotals: Record<string, number> = {}
-      for (const w of waters.data || []) {
-        waterDailyTotals[w.daily_log_id] = (waterDailyTotals[w.daily_log_id] || 0) + (w.amount_ml || 0)
-      }
-      waterAvgMl = calculateWaterWeeklyAverage(Object.values(waterDailyTotals))
-
-      // Sono
-      const sleepMetrics = calculateSleepWeeklyMetrics(sleeps.data as any || [])
-      sleepAvgMinutes = sleepMetrics.averageMinutes
-    }
+  for (const bounds of weekBounds) {
+    const weekNumber = getWeekNumber(bounds.start)
+    const logs = periodLogs.filter(log => log.date >= bounds.startStr && log.date <= bounds.endStr)
+    const foodDailyVals = logs
+      .map(log => calculateFoodCompliance(log.meal_logs || []))
+      .filter((val): val is number => val !== null)
+    const foodComplianceAvg = foodDailyVals.length > 0
+      ? Number((foodDailyVals.reduce((a, b) => a + b, 0) / foodDailyVals.length).toFixed(1))
+      : null
+    const workoutMetrics = calculateWorkoutMetrics(logs.flatMap(log => nestedRows(log.workout_logs)))
+    const cardioMetrics = calculateCardioMetrics(logs.flatMap(log => nestedRows(log.cardio_logs)))
+    const waterAvgMl = calculateWaterWeeklyAverage(logs.map(log =>
+      (log.water_logs || []).reduce((total, water) => total + (water.amount_ml || 0), 0)))
+    const sleepMetrics = calculateSleepWeeklyMetrics(logs.flatMap(log => nestedRows(log.sleep_logs)))
 
     summaries.push({
       weekLabel: `Semana ${weekNumber}`,
@@ -781,13 +771,13 @@ export async function getWeeklySummaries(supabase: SupabaseClient, userId: strin
       weekStart: bounds.startStr,
       weekEnd: bounds.endStr,
       foodCompliance: foodComplianceAvg,
-      trainingDays,
-      trainingAvgDuration,
-      cardioDays,
-      cardioAvgDuration,
+      trainingDays: workoutMetrics.trainingDays,
+      trainingAvgDuration: workoutMetrics.averageDuration,
+      cardioDays: cardioMetrics.activeDays,
+      cardioAvgDuration: cardioMetrics.averageDuration,
       waterAvgMl,
-      sleepAvgMinutes,
-      invictusDaysCount,
+      sleepAvgMinutes: sleepMetrics.averageMinutes,
+      invictusDaysCount: logs.filter(log => log.is_invictus_day).length,
       hasData: logs.length > 0,
     })
   }

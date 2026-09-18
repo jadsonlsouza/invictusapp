@@ -1,11 +1,9 @@
 import 'server-only'
-import { createClient } from '@/lib/supabase/server'
+import { getAuthContext } from '@/lib/supabase/server'
 
 export async function requireClinicalUser(role: 'patient' | 'nutritionist') {
-  const supabase = await createClient()
-  const { data: { user }, error } = await supabase.auth.getUser()
-  if (error || !user) throw new Error('Entre novamente para continuar.')
-  const { data: profile } = await supabase.from('profiles').select('role, anamnese_completed_at').eq('id', user.id).single()
+  const { supabase, user, profile } = await getAuthContext()
+  if (!user) throw new Error('Entre novamente para continuar.')
   if (!profile || profile.role !== role) throw new Error('Você não tem acesso a esta ação.')
   return { supabase, user, profile }
 }
