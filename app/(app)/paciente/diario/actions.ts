@@ -9,6 +9,7 @@ import {
   finalizeDay,
   reopenDay,
 } from '@/lib/diario/service'
+import { fortalezaDate } from '@/lib/domain/plans'
 
 async function getAuthenticatedUser() {
   const supabase = await createClient()
@@ -94,7 +95,7 @@ export async function saveGoalsAction(payload: {
   }
 
   // 2. Fecha versão anterior de metas
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const todayStr = fortalezaDate()
   await supabase
     .from('goal_versions')
     .update({ valid_until: todayStr })

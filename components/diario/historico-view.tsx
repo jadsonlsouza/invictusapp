@@ -38,11 +38,12 @@ interface LogItem {
 interface HistoricoViewProps {
   logs: LogItem[]
   goals: any
+  todayStr?: string
 }
 
-export function HistoricoView({ logs, goals }: HistoricoViewProps) {
+export function HistoricoView({ logs, goals, todayStr = new Date().toISOString().slice(0, 10) }: HistoricoViewProps) {
   const [filter, setFilter] = useState<'all' | 'invictus' | 'workout' | 'cardio' | 'water' | 'sleep'>('all')
-  const [selectedLog, setSelectedLog] = useState<LogItem | null>(null)
+  const [selectedDay, setSelectedDay] = useState<{ date: string; log?: LogItem | null } | null>(null)
 
   // Mês atual para navegação do calendário heatmap
   const [currentMonthDate, setCurrentMonthDate] = useState(new Date())
@@ -101,7 +102,7 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
           </div>
           <h1 className="text-3xl font-black text-white">Histórico Diário</h1>
           <p className="text-sm text-slate-400 mt-1">
-            Consulte seus registros, visualize os Dias Invictus e faça edições retroativas.
+            Consulte seus registros, clique em qualquer dia para alterar dados e visualize seus Dias Invictus.
           </p>
         </div>
 
@@ -141,6 +142,7 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
               type="button"
               onClick={handlePrevMonth}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              title="Mês anterior"
             >
               <ChevronLeft size={16} />
             </button>
@@ -148,6 +150,7 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
               type="button"
               onClick={handleNextMonth}
               className="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors cursor-pointer"
+              title="Próximo mês"
             >
               <ChevronRight size={16} />
             </button>
@@ -173,22 +176,42 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
             const dayStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`
             const log = logsByDate.get(dayStr)
             const isInvictus = !!log?.is_invictus_day
+            const isToday = dayStr === todayStr
+            const isFuture = dayStr > todayStr
 
             return (
               <button
                 key={dayStr}
                 type="button"
-                onClick={() => log && setSelectedLog(log)}
+                disabled={isFuture}
+                onClick={() => !isFuture && setSelectedDay({ date: dayStr, log })}
                 className={clsx(
-                  'h-14 rounded-xl p-1.5 flex flex-col justify-between items-center border transition-all cursor-pointer',
-                  log ? getScoreColor(log.daily_score, isInvictus) : 'bg-slate-950/40 border-slate-800/40 text-slate-600 hover:border-slate-700'
+                  'h-14 rounded-xl p-1.5 flex flex-col justify-between items-center border transition-all relative',
+                  isToday && 'ring-2 ring-amber-400 ring-offset-2 ring-offset-slate-900 z-10',
+                  isFuture
+                    ? 'bg-slate-950/20 border-slate-900/50 text-slate-700 cursor-not-allowed'
+                    : log
+                      ? `${getScoreColor(log.daily_score, isInvictus)} cursor-pointer hover:scale-105 hover:border-amber-400`
+                      : 'bg-slate-950/40 border-slate-800/40 text-slate-500 hover:border-amber-500/40 hover:text-slate-300 cursor-pointer'
                 )}
+                title={isToday ? 'Hoje' : `Dia ${dayNum}`}
               >
-                <span className="text-[11px] font-bold">{dayNum}</span>
+                <div className="w-full flex items-center justify-between">
+                  <span className={clsx('text-[11px] font-bold', isToday ? 'text-amber-400 font-black' : '')}>
+                    {dayNum}
+                  </span>
+                  {isToday && (
+                    <span className="text-[8px] uppercase font-black tracking-wider text-amber-400 bg-amber-950/80 px-1 rounded">
+                      Hoje
+                    </span>
+                  )}
+                </div>
                 {isInvictus ? (
                   <span className="text-[10px] font-black text-amber-400">⚔️</span>
                 ) : log?.daily_score !== null && log?.daily_score !== undefined ? (
                   <span className="text-[10px] font-bold">{log.daily_score}</span>
+                ) : !isFuture ? (
+                  <span className="text-[9px] text-slate-600">+</span>
                 ) : null}
               </button>
             )
@@ -211,7 +234,7 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
           </div>
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded bg-slate-950 border border-slate-800" />
-            <span>Sem registro</span>
+            <span>Sem registro (clique para registrar)</span>
           </div>
         </div>
       </section>
@@ -270,9 +293,18 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
                 </div>
 
                 <div className="flex items-center gap-2">
+                  <Link
+                    href={`/paciente?date=${log.date}`}
+                    className="p-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 hover:border-amber-500/50 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                    title="Alterar informações deste dia"
+                  >
+                    <Edit3 size={14} />
+                    <span>Alterar</span>
+                  </Link>
+
                   <button
                     type="button"
-                    onClick={() => setSelectedLog(log)}
+                    onClick={() => setSelectedDay({ date: log.date, log })}
                     className="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white rounded-xl text-xs font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
                   >
                     <Eye size={14} />
@@ -286,59 +318,75 @@ export function HistoricoView({ logs, goals }: HistoricoViewProps) {
       </section>
 
       {/* MODAL DETALHAMENTO DO DIA */}
-      {selectedLog && (
+      {selectedDay && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
           <div className="bg-slate-900 border border-slate-800 max-w-md w-full rounded-3xl p-6 shadow-2xl space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-800">
               <div>
                 <span className="text-xs font-semibold text-amber-400 uppercase tracking-wider">
-                  Detalhamento
+                  Detalhamento do Dia
                 </span>
                 <h3 className="font-bold text-white text-base">
-                  {selectedLog.date.split('-').reverse().join('/')}
+                  {selectedDay.date.split('-').reverse().join('/')}
                 </h3>
               </div>
               <div className="text-right">
-                <span className="text-xl font-black text-amber-400">{selectedLog.daily_score ?? '-'}</span>
+                <span className="text-xl font-black text-amber-400">
+                  {selectedDay.log?.daily_score ?? '-'}
+                </span>
                 <span className="text-xs text-slate-500 font-bold">/100</span>
               </div>
             </div>
 
-            <div className="space-y-2.5 text-xs text-slate-300">
-              <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
-                <span>XP Concedido:</span>
-                <span className="font-bold text-amber-400">+{selectedLog.daily_xp} XP</span>
+            {selectedDay.log ? (
+              <div className="space-y-2.5 text-xs text-slate-300">
+                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
+                  <span>XP Concedido:</span>
+                  <span className="font-bold text-amber-400">+{selectedDay.log.daily_xp} XP</span>
+                </div>
+                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
+                  <span>Dia Invictus:</span>
+                  <span className="font-bold text-white">{selectedDay.log.is_invictus_day ? 'Sim ⚔️' : 'Não'}</span>
+                </div>
+                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
+                  <span>Status de Treino:</span>
+                  <span className="font-bold text-white">
+                    {selectedDay.log.workout_status === 'yes' ? 'Treinou' : selectedDay.log.workout_status === 'off' ? 'Descanso (Off)' : 'Não treinou'}
+                  </span>
+                </div>
+                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
+                  <span>Cardio Realizado:</span>
+                  <span className="font-bold text-white">
+                    {selectedDay.log.cardio_performed ? `Sim (${selectedDay.log.cardio_minutes || 0} min)` : 'Não'}
+                  </span>
+                </div>
+                <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
+                  <span>Água Registrada:</span>
+                  <span className="font-bold text-blue-400">{selectedDay.log.water_amount || 0} ml</span>
+                </div>
               </div>
-              <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
-                <span>Dia Invictus:</span>
-                <span className="font-bold text-white">{selectedLog.is_invictus_day ? 'Sim ⚔️' : 'Não'}</span>
+            ) : (
+              <div className="bg-slate-950/60 p-4 rounded-xl border border-slate-800 text-center text-xs text-slate-400">
+                Nenhum registro lançado para este dia ainda.
               </div>
-              <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
-                <span>Status de Treino:</span>
-                <span className="font-bold text-white">
-                  {selectedLog.workout_status === 'yes' ? 'Treinou' : selectedLog.workout_status === 'off' ? 'Descanso (Off)' : 'Não treinou'}
-                </span>
-              </div>
-              <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
-                <span>Cardio Realizado:</span>
-                <span className="font-bold text-white">
-                  {selectedLog.cardio_performed ? `Sim (${selectedLog.cardio_minutes || 0} min)` : 'Não'}
-                </span>
-              </div>
-              <div className="bg-slate-950/60 p-3 rounded-xl border border-slate-800 flex justify-between">
-                <span>Água Registrada:</span>
-                <span className="font-bold text-blue-400">{selectedLog.water_amount || 0} ml</span>
-              </div>
-            </div>
+            )}
 
             <div className="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={() => setSelectedLog(null)}
+                onClick={() => setSelectedDay(null)}
                 className="py-2.5 px-4 rounded-xl border border-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition-colors cursor-pointer"
               >
                 Fechar
               </button>
+
+              <Link
+                href={`/paciente?date=${selectedDay.date}`}
+                className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all flex items-center gap-1.5 shadow-md shadow-amber-500/20"
+              >
+                <Edit3 size={14} />
+                <span>{selectedDay.log ? 'Alterar Informações deste Dia' : 'Preencher Registro deste Dia'}</span>
+              </Link>
             </div>
           </div>
         </div>

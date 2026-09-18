@@ -15,6 +15,8 @@ import {
   RotateCcw,
   Sparkles,
   ChevronRight,
+  ChevronLeft,
+  Calendar,
   ShieldCheck,
   Target,
   Edit3,
@@ -37,6 +39,10 @@ interface MealItem {
 
 interface HojeDashboardProps {
   dateStr: string
+  todayStr?: string
+  isViewingPastOrFuture?: boolean
+  prevDateStr?: string
+  nextDateStr?: string | null
   formattedDate: string
   weekNumber: number
   hasGoals: boolean
@@ -66,6 +72,10 @@ const CARDIO_TYPES = [
 
 export function HojeDashboard({
   dateStr,
+  todayStr,
+  isViewingPastOrFuture = false,
+  prevDateStr,
+  nextDateStr,
   formattedDate,
   weekNumber,
   hasGoals,
@@ -209,6 +219,30 @@ export function HojeDashboard({
         </div>
       )}
 
+      {/* BANNER DE EDIÇÃO RETROATIVA */}
+      {isViewingPastOrFuture && (
+        <div className="bg-amber-500/15 border border-amber-500/40 p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-lg">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center font-bold shrink-0">
+              <Edit3 size={20} />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold text-amber-400 uppercase tracking-wider">Edição Retroativa de Registro</p>
+              <p className="text-xs sm:text-sm text-slate-200">
+                Você está alterando as informações do dia <strong className="text-white font-bold">{dateStr.split('-').reverse().join('/')}</strong>.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/paciente"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-all shadow-sm shrink-0"
+          >
+            <span>Voltar para Hoje</span>
+            <ChevronRight size={14} />
+          </Link>
+        </div>
+      )}
+
       {/* HEADER DA TELA HOJE */}
       <header className="bg-slate-900/80 border border-slate-800 p-6 rounded-3xl backdrop-blur-md shadow-xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -218,7 +252,33 @@ export function HojeDashboard({
               <span>•</span>
               <span>{isFinalized ? 'Dia Finalizado' : 'Em Andamento'}</span>
             </div>
-            <h1 className="text-2xl md:text-3xl font-black text-white capitalize">{formattedDate}</h1>
+            <div className="flex items-center gap-2">
+              {prevDateStr && (
+                <Link
+                  href={`/paciente?date=${prevDateStr}`}
+                  className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+                  title="Dia anterior"
+                >
+                  <ChevronLeft size={20} />
+                </Link>
+              )}
+              <h1 className="text-2xl md:text-3xl font-black text-white capitalize">{formattedDate}</h1>
+              {nextDateStr !== undefined && (
+                nextDateStr ? (
+                  <Link
+                    href={nextDateStr === todayStr ? '/paciente' : `/paciente?date=${nextDateStr}`}
+                    className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors"
+                    title="Próximo dia"
+                  >
+                    <ChevronRight size={20} />
+                  </Link>
+                ) : (
+                  <span className="p-1.5 text-slate-700 cursor-not-allowed" title="Hoje é o dia mais recente">
+                    <ChevronRight size={20} />
+                  </span>
+                )
+              )}
+            </div>
           </div>
 
           <div className="flex items-center gap-3">
@@ -286,7 +346,7 @@ export function HojeDashboard({
           <div className="bg-slate-950/60 p-3.5 rounded-2xl border border-slate-800">
             <span className="text-[11px] font-semibold text-slate-400 block mb-0.5">Aderência Alimentar</span>
             <span className="text-lg font-bold text-white">
-              {scoreDetails.food.applicable ? `${scoreDetails.food.score}%` : 'N/A'}
+              {scoreDetails?.food?.applicable ? `${scoreDetails.food.score}%` : scoreDetails?.food?.score !== undefined ? `${scoreDetails.food.score}%` : 'N/A'}
             </span>
           </div>
 

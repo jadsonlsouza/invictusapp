@@ -23,6 +23,7 @@ import {
   checkInvictusDay,
 } from './calculations'
 import { currentPlan, recordPlanStatus } from '@/lib/insights/patients'
+import { fortalezaDate } from '@/lib/domain/plans'
 
 export interface UserGoal {
   id: string
@@ -890,7 +891,7 @@ export async function getAllPatientsHabitSummaries(
     xpByUser.set(evt.user_id, (xpByUser.get(evt.user_id) || 0) + (evt.amount || 0))
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = fortalezaDate()
 
   return profiles.map(profile => {
     const patient = patientMap.get(profile.id)
@@ -1093,7 +1094,7 @@ export async function getPatientFullHabitReport(
     }
   }
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = fortalezaDate()
   let consultancyStatus: 'active' | 'expiring' | 'expired' | 'scheduled' | 'free' = 'free'
   let consultancyStatusLabel = 'Acesso Livre ao Diário'
   let planInfo: string | undefined = undefined

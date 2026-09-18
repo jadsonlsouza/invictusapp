@@ -1,11 +1,13 @@
 import { requireClinicalUser } from '@/lib/auth/clinical'
 import { getPatientGoals } from '@/lib/diario/queries'
 import { HistoricoView } from '@/components/diario/historico-view'
+import { fortalezaDate } from '@/lib/domain/plans'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PacienteHistoricoPage() {
   const { user, supabase } = await requireClinicalUser('patient')
+  const todayStr = fortalezaDate()
 
   const [goals, dailyLogsRes] = await Promise.all([
     getPatientGoals(supabase, user.id),
@@ -49,5 +51,5 @@ export default async function PacienteHistoricoPage() {
     }
   })
 
-  return <HistoricoView logs={mappedLogs} goals={goals} />
+  return <HistoricoView logs={mappedLogs} goals={goals} todayStr={todayStr} />
 }

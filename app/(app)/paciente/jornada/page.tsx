@@ -2,13 +2,14 @@ import { requireClinicalUser } from '@/lib/auth/clinical'
 import { getPatientProgress, getPatientGoals } from '@/lib/diario/queries'
 import { getWeekCycleBounds } from '@/lib/diario/calculations'
 import { JornadaDashboard } from '@/components/diario/jornada-dashboard'
+import { fortalezaDate } from '@/lib/domain/plans'
 
 export const dynamic = 'force-dynamic'
 
 export default async function PacienteJornadaPage() {
   const { user, supabase } = await requireClinicalUser('patient')
 
-  const todayStr = new Date().toISOString().slice(0, 10)
+  const todayStr = fortalezaDate()
   const bounds = getWeekCycleBounds(todayStr, 2)
 
   const [progress, goals, achCatalogRes, userAchRes, weeklyMissionsRes] = await Promise.all([

@@ -3,6 +3,8 @@
  * Implementa 100% das fórmulas da planilha e regras de gamificação.
  */
 
+import { fortalezaDate } from '@/lib/domain/plans'
+
 export type MealStatus = 'yes' | 'partial' | 'no' | 'free_meal' | 'not_applicable'
 
 export interface MealRecord {
@@ -438,14 +440,17 @@ export function calculateLevelFromXp(totalXp: number): LevelInfo {
  * 43. Streak de Registros
  * Conta dias consecutivos com finalização até hoje ou ontem.
  */
-export function calculateStreak(completedDates: string[], referenceDate = new Date()): number {
+export function calculateStreak(completedDates: string[], referenceDate: Date | string = new Date()): number {
   if (!completedDates || completedDates.length === 0) return 0
 
   const sortedDates = Array.from(new Set(completedDates)).sort().reverse()
-  const todayStr = referenceDate.toISOString().slice(0, 10)
+  const todayStr = typeof referenceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate)
+    ? referenceDate
+    : fortalezaDate(typeof referenceDate === 'string' ? new Date(referenceDate) : referenceDate)
 
-  const yesterday = new Date(referenceDate)
-  yesterday.setDate(yesterday.getDate() - 1)
+  const refDateObj = new Date(`${todayStr}T12:00:00Z`)
+  const yesterday = new Date(refDateObj)
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1)
   const yesterdayStr = yesterday.toISOString().slice(0, 10)
 
   let startIndex = -1
@@ -458,10 +463,10 @@ export function calculateStreak(completedDates: string[], referenceDate = new Da
   }
 
   let streak = 1
-  let currentExpected = new Date(sortedDates[startIndex])
+  let currentExpected = new Date(`${sortedDates[startIndex]}T12:00:00Z`)
 
   for (let i = startIndex + 1; i < sortedDates.length; i++) {
-    currentExpected.setDate(currentExpected.getDate() - 1)
+    currentExpected.setUTCDate(currentExpected.getUTCDate() - 1)
     const expectedStr = currentExpected.toISOString().slice(0, 10)
     if (sortedDates[i] === expectedStr) {
       streak++
@@ -476,13 +481,16 @@ export function calculateStreak(completedDates: string[], referenceDate = new Da
 /**
  * 44. Consistência dos Últimos 14 Dias
  */
-export function calculateConsistency14(invictusDays: string[], referenceDate = new Date()): { invictusCount: number; totalDays: number; label: string } {
+export function calculateConsistency14(invictusDays: string[], referenceDate: Date | string = new Date()): { invictusCount: number; totalDays: number; label: string } {
   const datesSet = new Set(invictusDays)
   let count = 0
+  const refDateStr = typeof referenceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate)
+    ? referenceDate
+    : fortalezaDate(typeof referenceDate === 'string' ? new Date(referenceDate) : referenceDate)
 
   for (let i = 0; i < 14; i++) {
-    const d = new Date(referenceDate)
-    d.setDate(d.getDate() - i)
+    const d = new Date(`${refDateStr}T12:00:00Z`)
+    d.setUTCDate(d.getUTCDate() - i)
     const str = d.toISOString().slice(0, 10)
     if (datesSet.has(str)) {
       count++
